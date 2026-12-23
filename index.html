@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Practice — Subfolder Explorer</title>
+  <title>Daily Practice — Advanced to Basic</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -85,7 +85,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 1rem;
     }
     .card {
@@ -95,7 +95,7 @@
       padding: 1rem 1.1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.65rem;
     }
     .card-top {
       display: flex;
@@ -105,8 +105,13 @@
     }
     .folder-name {
       font-weight: 600;
-      font-size: 1.05rem;
+      font-size: 1.03rem;
       word-break: break-word;
+    }
+    .desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
     }
     .badge {
       font-size: 0.78rem;
@@ -164,14 +169,14 @@
   <div class="container">
     <header>
       <div>
-        <h1>Daily Practice</h1>
-        <p class="subtitle">Browse, download ZIP, or sparse-clone any single folder without cloning the whole repository.</p>
+        <h1>Daily Practice (Advanced → Basic)</h1>
+        <p class="subtitle">Ordered from most advanced full-stack &amp; cloud projects (01) down to basic Terraform starters (21).</p>
       </div>
       <a class="btn" href="https://github.com/kulharlamiyaaala/Daily-Practice" target="_blank" rel="noopener">View Repo on GitHub</a>
     </header>
 
     <div class="controls">
-      <input id="search" type="search" placeholder="Search folders (e.g. 191226, nextops, terraform)..." />
+      <input id="search" type="search" placeholder="Search folders or tech (e.g. terraform, docker, pipeline, 191226)..." />
       <span id="count" class="count"></span>
     </div>
 
@@ -182,27 +187,27 @@
     const REPO = "kulharlamiyaaala/Daily-Practice";
     const BRANCH = "main";
     const FOLDERS = [
-      { name: "151126", files: 21 },
-      { name: "AajkaSapnaNextops281126", files: 57 },
-      { name: "nextopsvia pipeline", files: 57 },
-      { name: "practice ...231226", files: 33 },
-      { name: "practice 1.10.26", files: 22 },
-      { name: "practice 121126", files: 15 },
-      { name: "practice 121226", files: 23 },
-      { name: "practice 131126", files: 1 },
-      { name: "practice 181226", files: 79 },
-      { name: "practice 19.11.26", files: 60 },
-      { name: "practice 191226", files: 81 },
-      { name: "practice 2.11.26", files: 21 },
-      { name: "practice 25.5.26", files: 2 },
-      { name: "practice 3-11-26", files: 38 },
-      { name: "practice 311026", files: 27 },
-      { name: "practice 4.11.26", files: 16 },
-      { name: "practice 5.11.26", files: 13 },
-      { name: "practice 51226", files: 17 },
-      { name: "practicepipeline", files: 1 },
-      { name: "pratice 27oct26", files: 5 },
-      { name: "terrafom practice 121226", files: 1 }
+      { name: "01-practice-191226", files: 81, desc: "Full-stack React/TSX + Docker/Nginx + Multi-env Terraform + Azure Pipelines" },
+      { name: "02-practice-181226", files: 79, desc: "Full-stack React/TSX + Python + SQL + Docker Compose + DevContainer" },
+      { name: "03-practice-19.11.26", files: 60, desc: "Full-stack React + Python + SQL + Terraform + Docker Compose + Diagrams" },
+      { name: "04-nextopsvia-pipeline", files: 57, desc: "React/TSX Dashboard + Docker/Nginx + Azure Pipelines CI/CD" },
+      { name: "05-AajkaSapnaNextops281126", files: 57, desc: "React/TSX Dashboard + Docker/Nginx" },
+      { name: "06-practice-3-11-26", files: 38, desc: "Azure Landing Zone E2E: Terraform + Node.js API + Tests + Pipelines" },
+      { name: "07-practice-1.10.26", files: 22, desc: "Azure Infra + Incident Automation + Node/Python + GitHub Actions" },
+      { name: "08-practice-231226", files: 33, desc: "Multi-env Azure Terraform (dev/qat/prod) + Child Modules + HLD/LLD" },
+      { name: "09-practice-121226", files: 23, desc: "Multi-env Terraform (dev/prod) + Azure Pipelines CI/CD" },
+      { name: "10-practice-311026", files: 27, desc: "Modular Azure Landing Zone Terraform (Hub/Spoke/Edge/Security/PaaS)" },
+      { name: "11-151126", files: 21, desc: "Modular Hub-and-Spoke Terraform + Governance + Axion App" },
+      { name: "12-practice-2.11.26", files: 21, desc: "Modular Azure Terraform + Private DNS Zone" },
+      { name: "13-practice-4.11.26", files: 16, desc: "Modular Hub-Spoke Terraform + Architecture Diagrams" },
+      { name: "14-practice-121126", files: 15, desc: "Phased Terraform Foundations & Governance Hierarchy" },
+      { name: "15-practice-51226", files: 17, desc: "Azure Resource Lifecycle Automation + PowerShell + HLD/LLD Diagrams" },
+      { name: "16-practice-5.11.26", files: 13, desc: "Logic App Workflow + Graph API PowerShell + Terraform + Docs" },
+      { name: "17-pratice-27oct26", files: 5, desc: "Basic AzureRM Terraform + Azure Pipelines" },
+      { name: "18-practice-25.5.26", files: 2, desc: "Basic AzureRM Terraform (main & provider)" },
+      { name: "19-practicepipeline", files: 1, desc: "Basic Terraform single resources/main.tf" },
+      { name: "20-terrafom-practice-121226", files: 1, desc: "Basic Terraform single main.tf" },
+      { name: "21-practice-131126", files: 1, desc: "Basic AzureRM Resource Group Main.tf" }
     ];
 
     const grid = document.getElementById("grid");
@@ -211,7 +216,9 @@
 
     function render(filter = "") {
       const q = filter.trim().toLowerCase();
-      const items = FOLDERS.filter(f => f.name.toLowerCase().includes(q));
+      const items = FOLDERS.filter(
+        f => f.name.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q)
+      );
       count.textContent = `${items.length} of ${FOLDERS.length} folders`;
       grid.innerHTML = "";
 
@@ -228,6 +235,7 @@
             <span class="folder-name"></span>
             <span class="badge">${folder.files} ${folder.files === 1 ? "file" : "files"}</span>
           </div>
+          <p class="desc"></p>
           <div class="actions">
             <a class="btn btn-primary" href="${ghUrl}" target="_blank" rel="noopener">Open Folder</a>
             <a class="btn btn-download" href="${zipUrl}" target="_blank" rel="noopener">Download ZIP</a>
@@ -235,6 +243,7 @@
           </div>
         `;
         card.querySelector(".folder-name").textContent = folder.name;
+        card.querySelector(".desc").textContent = folder.desc;
         const copyBtn = card.querySelector(".copy-btn");
         copyBtn.addEventListener("click", async () => {
           try {
