@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Practice — Subfolder Explorer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #58a6ff;
+      --green: #238636;
+      --green-hover: #2ea043;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --border: #d0d7de;
+        --text: #1f2328;
+        --muted: #656d76;
+        --accent: #0969da;
+        --accent-hover: #0550ae;
+        --green: #1a7f37;
+        --green-hover: #2da44e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+    .subtitle {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+    }
+    input[type="search"] {
+      flex: 1;
+      min-width: 240px;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .count {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .folder-name {
+      font-weight: 600;
+      font-size: 1.05rem;
+      word-break: break-word;
+    }
+    .badge {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.1rem 0.55rem;
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: auto;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.42rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-download {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .btn-download:hover {
+      background: var(--green-hover);
+      border-color: var(--green-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Daily Practice</h1>
+        <p class="subtitle">Browse, download ZIP, or sparse-clone any single folder without cloning the whole repository.</p>
+      </div>
+      <a class="btn" href="https://github.com/kulharlamiyaaala/Daily-Practice" target="_blank" rel="noopener">View Repo on GitHub</a>
+    </header>
+
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search folders (e.g. 191226, nextops, terraform)..." />
+      <span id="count" class="count"></span>
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script>
+    const REPO = "kulharlamiyaaala/Daily-Practice";
+    const BRANCH = "main";
+    const FOLDERS = [
+      { name: "151126", files: 21 },
+      { name: "AajkaSapnaNextops281126", files: 57 },
+      { name: "child_modules", files: 14 },
+      { name: "environment", files: 15 },
+      { name: "nextopsvia pipeline", files: 57 },
+      { name: "practice ...231226", files: 33 },
+      { name: "practice 1.10.26", files: 22 },
+      { name: "practice 121126", files: 15 },
+      { name: "practice 121226", files: 23 },
+      { name: "practice 131126", files: 1 },
+      { name: "practice 181226", files: 79 },
+      { name: "practice 19.11.26", files: 60 },
+      { name: "practice 191226", files: 81 },
+      { name: "practice 2.11.26", files: 21 },
+      { name: "practice 25.5.26", files: 2 },
+      { name: "practice 3-11-26", files: 38 },
+      { name: "practice 311026", files: 27 },
+      { name: "practice 4.11.26", files: 16 },
+      { name: "practice 5.11.26", files: 13 },
+      { name: "practice 51226", files: 17 },
+      { name: "practicepipeline", files: 1 },
+      { name: "pratice 27oct26", files: 5 },
+      { name: "terrafom practice 121226", files: 1 }
+    ];
+
+    const grid = document.getElementById("grid");
+    const search = document.getElementById("search");
+    const count = document.getElementById("count");
+
+    function render(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const items = FOLDERS.filter(f => f.name.toLowerCase().includes(q));
+      count.textContent = `${items.length} of ${FOLDERS.length} folders`;
+      grid.innerHTML = "";
+
+      for (const folder of items) {
+        const encoded = encodeURIComponent(folder.name);
+        const ghUrl = `https://github.com/${REPO}/tree/${BRANCH}/${encoded}`;
+        const zipUrl = `https://download-directory.github.io/?url=${encodeURIComponent(ghUrl)}`;
+        const sparseCmd = `git clone --filter=blob:none --sparse https://github.com/${REPO}.git && cd Daily-Practice && git sparse-checkout set "${folder.name}"`;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="folder-name"></span>
+            <span class="badge">${folder.files} ${folder.files === 1 ? "file" : "files"}</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="${ghUrl}" target="_blank" rel="noopener">Open Folder</a>
+            <a class="btn btn-download" href="${zipUrl}" target="_blank" rel="noopener">Download ZIP</a>
+            <button class="btn copy-btn" type="button">Copy Sparse Clone</button>
+          </div>
+        `;
+        card.querySelector(".folder-name").textContent = folder.name;
+        const copyBtn = card.querySelector(".copy-btn");
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(sparseCmd);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => (copyBtn.textContent = "Copy Sparse Clone"), 1600);
+          } catch {
+            prompt("Copy this command:", sparseCmd);
+          }
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    search.addEventListener("input", e => render(e.target.value));
+    render();
+  </script>
+</body>
+</html>
