@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dhondu CloudMart | Azure Landing Zone E2E</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --azure: #0078d4;
+      --azure-cyan: #38bdf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 1.5rem;
+    }
+
+    .container { max-width: 1050px; margin: 0 auto; }
+
+    header {
+      background: radial-gradient(circle at 50% 0%, rgba(0, 120, 212, 0.35), transparent 75%), #111827;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      color: var(--azure-cyan);
+      margin-bottom: 0.4rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--success);
+      color: var(--success);
+      padding: 0.25rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-top: 0.8rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      color: var(--azure-cyan);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .infra-list {
+      list-style: none;
+      font-size: 0.9rem;
+    }
+
+    .infra-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #1f2937;
+    }
+
+    .infra-list li:last-child { border-bottom: none; }
+    .infra-val { color: var(--azure-cyan); font-family: monospace; font-size: 0.8rem; }
+
+    .product-card {
+      background: #1a2234;
+      border: 1px solid #2d3b55;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .product-info h3 { font-size: 1rem; color: #fff; }
+    .product-info p { font-size: 0.8rem; color: var(--muted); }
+    .product-price { font-size: 1.1rem; font-weight: bold; color: var(--success); }
+
+    .btn {
+      background: var(--azure);
+      color: #fff;
+      border: none;
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: #005a9e; }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.6rem;
+      background: #0b1120;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    .order-item {
+      background: #0b1120;
+      border-left: 3px solid var(--success);
+      padding: 0.7rem;
+      border-radius: 4px;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid var(--card-border);
+      padding-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🛒 Dhondu CloudMart</h1>
+      <p>Containerized E-Commerce Microservice hosted on Azure App Service & VNet Landing Zone</p>
+      <div class="status-badge">
+        <span class="dot"></span>
+        <span>Azure Landing Zone Status: Healthy (Load Balancer &amp; App Active)</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      
+      <!-- Card 1: Live Cloud Connection Status -->
+      <div class="card">
+        <h2>☁️ Active Azure Infrastructure</h2>
+        <ul class="infra-list" id="infraDetails">
+          <li><span>Resource Group</span><span class="infra-val">rg-dhondu-cloudmart-prod</span></li>
+          <li><span>Virtual Network</span><span class="infra-val">10.0.0.0/16 (VNet)</span></li>
+          <li><span>Compute Subnet</span><span class="infra-val">Azure App Service (Linux)</span></li>
+          <li><span>NoSQL Catalog</span><span class="infra-val">Azure Cosmos DB</span></li>
+          <li><span>Order Ledger</span><span class="infra-val">Azure SQL Database</span></li>
+          <li><span>Media / Queues</span><span class="infra-val">Azure Storage Account</span></li>
+          <li><span>Observability</span><span class="infra-val">Azure Monitor / Insights</span></li>
+        </ul>
+      </div>
+
+      <!-- Card 2: Checkout Simulation -->
+      <div class="card">
+        <h2>💳 Quick Order Simulation</h2>
+        <form id="orderForm">
+          <div class="form-group">
+            <label>Customer Name</label>
+            <input type="text" id="custName" class="form-control" placeholder="e.g. Dhondu DevOps" value="Dhondu Engineer" required>
+          </div>
+          <div class="form-group">
+            <label>Select Item</label>
+            <select id="prodSelect" class="form-control">
+              <option value="p1">Azure Cloud DevOps Kit ($49.99)</option>
+              <option value="p2">Terraform Enterprise Guide ($29.99)</option>
+              <option value="p3">Kubernetes Zero-Downtime Blueprint ($39.99)</option>
+              <option value="p4">Microsoft Defender Security Checklist ($19.99)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn" style="width: 100%; padding: 0.7rem;">Submit Order (Triggers Event)</button>
+        </form>
+        <div id="orderStatus" style="margin-top: 0.8rem; font-size: 0.85rem;"></div>
+      </div>
+
+    </div>
+
+    <!-- Product Catalog & Recent Orders -->
+    <div class="grid">
+      
+      <div class="card">
+        <h2>📦 Product Catalog (Azure Cosmos DB Tier)</h2>
+        <div id="productList">Loading catalog from Cosmos DB...</div>
+      </div>
+
+      <div class="card">
+        <h2>📜 Recent Orders (Azure SQL Database Tier)</h2>
+        <div id="recentOrders">No orders placed in this session yet.</div>
+      </div>
+
+    </div>
+
+    <footer>
+      <p>Azure Landing Zone End-to-End Demo &bull; Node.js + Terraform + GitHub Actions &bull; Dhondu 2026</p>
+    </footer>
+  </div>
+
+  <script>
+    async function loadProducts() {
+      try {
+        const res = await fetch('/api/products');
+        const data = await res.json();
+        const container = document.getElementById('productList');
+        if (data.data) {
+          container.innerHTML = data.data.map(p => `
+            <div class="product-card">
+              <div class="product-info">
+                <h3>${p.name}</h3>
+                <p>Category: ${p.category} | In Stock: ${p.stock}</p>
+              </div>
+              <div class="product-price">$${p.price}</div>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch('/api/orders');
+        const data = await res.json();
+        const container = document.getElementById('recentOrders');
+        if (data.orders && data.orders.length > 0) {
+          container.innerHTML = data.orders.map(o => `
+            <div class="order-item">
+              <strong>${o.orderId}</strong> - ${o.productName} ($${o.totalPrice})<br>
+              <span style="color: #9ca3af;">Customer: ${o.customerName} | Status: ${o.status}</span>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusDiv = document.getElementById('orderStatus');
+      statusDiv.innerHTML = "<span style='color: #38bdf8;'>Processing order & dispatching event...</span>";
+
+      const payload = {
+        customerName: document.getElementById('custName').value,
+        productId: document.getElementById('prodSelect').value,
+        quantity: 1
+      };
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.innerHTML = `<span style='color: #10b981;'>✓ Order ${data.order.orderId} Confirmed! Function App Triggered.</span>`;
+          loadOrders();
+        } else {
+          statusDiv.innerHTML = `<span style='color: #ef4444;'>Failed: ${data.message}</span>`;
+        }
+      } catch (err) {
+        statusDiv.innerHTML = `<span style='color: #ef4444;'>Error placing order</span>`;
+      }
+    });
+
+    loadProducts();
+    loadOrders();
+  </script>
+</body>
+</html>
+

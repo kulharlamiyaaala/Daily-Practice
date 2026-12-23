@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Azure Credential Expiry Monitoring - Production Architecture</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 24px;
+      color: #333;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: white;
+      padding: 32px;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    h1 {
+      color: #0078d4;
+      margin-top: 0;
+      border-bottom: 2px solid #e1dfdd;
+      padding-bottom: 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #e7f3ff;
+      color: #0078d4;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      border: 1px solid #edebe9;
+      border-radius: 6px;
+      background: #faf9f8;
+    }
+    .instructions {
+      margin-top: 24px;
+      padding: 16px;
+      background: #fff4ce;
+      border-left: 4px solid #d83b01;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Production Architecture Diagram</h1>
+    <div class="badge">Azure Serverless • Zero-Trust • Microsoft Graph • ServiceNow</div>
+
+    <!-- Scalable Vector Graphic (SVG) Diagram -->
+    <svg viewBox="0 0 960 920" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+          <feDropShadow dx="2" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+        </filter>
+      </defs>
+
+      <!-- 1. Trigger Tier -->
+      <rect x="360" y="30" width="240" height="60" rx="8" fill="#d2e5f7" stroke="#0078d4" stroke-width="2" filter="url(#shadow)"/>
+      <text x="480" y="55" text-anchor="middle" font-weight="bold" font-size="14" fill="#004578">1. Recurrence Trigger</text>
+      <text x="480" y="75" text-anchor="middle" font-size="12" fill="#333">Daily 06:00 UTC (Timer)</text>
+
+      <!-- Arrow: Trigger -> Logic App -->
+      <line x1="480" y1="90" x2="480" y2="150" stroke="#555" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- 2. Security & Key Vault -->
+      <rect x="50" y="160" width="220" height="85" rx="8" fill="#d5ead5" stroke="#107c10" stroke-width="2" filter="url(#shadow)"/>
+      <text x="160" y="185" text-anchor="middle" font-weight="bold" font-size="13" fill="#0e5a0e">Managed Identity</text>
+      <text x="160" y="205" text-anchor="middle" font-size="11" fill="#333">id-appmon-prod-scanner</text>
+      <text x="160" y="225" text-anchor="middle" font-size="11" fill="#107c10">Scope: Application.Read.All</text>
+
+      <rect x="50" y="270" width="220" height="85" rx="8" fill="#e6f3e6" stroke="#107c10" stroke-width="2" filter="url(#shadow)"/>
+      <text x="160" y="295" text-anchor="middle" font-weight="bold" font-size="13" fill="#0e5a0e">Azure Key Vault</text>
+      <text x="160" y="315" text-anchor="middle" font-size="11" fill="#333">kv-appmon-prod-100</text>
+      <text x="160" y="335" text-anchor="middle" font-size="11" fill="#107c10">ServiceNow Token & Secrets</text>
+
+      <!-- 3. Logic App Core -->
+      <rect x="340" y="150" width="280" height="90" rx="8" fill="#eaddf6" stroke="#5c2d91" stroke-width="2" filter="url(#shadow)"/>
+      <text x="480" y="180" text-anchor="middle" font-weight="bold" font-size="14" fill="#3b1b60">Azure Logic App (Consumption)</text>
+      <text x="480" y="202" text-anchor="middle" font-size="12" fill="#333">la-appmon-prod-100</text>
+      <text x="480" y="222" text-anchor="middle" font-size="11" fill="#5c2d91">Zero-Trust Serverless Orchestration</text>
+
+      <!-- Arrow: Logic App <-> Security -->
+      <line x1="340" y1="195" x2="270" y2="195" stroke="#107c10" stroke-width="1.8" stroke-dasharray="4" marker-end="url(#arrow)"/>
+      <line x1="270" y1="312" x2="360" y2="240" stroke="#107c10" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+      <!-- 4. Microsoft Graph API -->
+      <rect x="690" y="150" width="230" height="90" rx="8" fill="#d1f0ec" stroke="#008272" stroke-width="2" filter="url(#shadow)"/>
+      <text x="805" y="180" text-anchor="middle" font-weight="bold" font-size="13" fill="#004b42">Microsoft Graph API</text>
+      <text x="805" y="202" text-anchor="middle" font-size="11" fill="#333">GET /v1.0/applications?$top=100</text>
+      <text x="805" y="222" text-anchor="middle" font-size="11" fill="#008272">Returns Apps, Secrets, Owners</text>
+
+      <!-- Arrow: Logic App -> Graph -->
+      <line x1="620" y1="195" x2="690" y2="195" stroke="#008272" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- 5. Math & Filter Box -->
+      <rect x="330" y="280" width="300" height="150" rx="8" fill="#fff8e5" stroke="#d83b01" stroke-width="1.5" stroke-dasharray="4"/>
+      <text x="480" y="305" text-anchor="middle" font-weight="bold" font-size="12" fill="#a80000">Processing & Decision Engine</text>
+      
+      <rect x="350" y="320" width="260" height="35" rx="4" fill="#ffffff" stroke="#d83b01"/>
+      <text x="480" y="342" text-anchor="middle" font-size="11" fill="#333">Math: RemainingDays = EndDate - UtcNow</text>
+
+      <polygon points="480,370 590,400 480,430 370,400" fill="#ffe6cc" stroke="#d83b01" stroke-width="1.5"/>
+      <text x="480" y="404" text-anchor="middle" font-weight="bold" font-size="11" fill="#a80000">Days in [15, 7, 3, 1] ?</text>
+
+      <!-- Arrow: Logic App -> Math -->
+      <line x1="480" y1="240" x2="480" y2="280" stroke="#555" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Arrow: Decision -> Deduplication -->
+      <line x1="480" y1="430" x2="480" y2="480" stroke="#555" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- 6. ServiceNow Deduplication & Actions -->
+      <rect x="250" y="480" width="460" height="160" rx="8" fill="#eef5fb" stroke="#004e8c" stroke-width="2" filter="url(#shadow)"/>
+      <text x="480" y="505" text-anchor="middle" font-weight="bold" font-size="13" fill="#004e8c">5. ServiceNow Incident Deduplication (ITSM)</text>
+      
+      <rect x="270" y="520" width="420" height="30" rx="4" fill="#ffffff" stroke="#004e8c"/>
+      <text x="480" y="540" text-anchor="middle" font-size="11" fill="#333">Deduplication Key: AppId_KeyId_ExpiryDate (correlation_id)</text>
+
+      <rect x="270" y="570" width="190" height="55" rx="6" fill="#fce3d9" stroke="#d83b01" stroke-width="1.5"/>
+      <text x="365" y="592" text-anchor="middle" font-weight="bold" font-size="11" fill="#a80000">If 0 Open Tickets:</text>
+      <text x="365" y="612" text-anchor="middle" font-size="11" fill="#333">Create Incident (POST)</text>
+
+      <rect x="500" y="570" width="190" height="55" rx="6" fill="#e3ecf6" stroke="#004e8c" stroke-width="1.5"/>
+      <text x="595" y="592" text-anchor="middle" font-weight="bold" font-size="11" fill="#004e8c">If Ticket Already Open:</text>
+      <text x="595" y="612" text-anchor="middle" font-size="11" fill="#333">Update Work Notes (PATCH)</text>
+
+      <!-- 7. Alerts Layer -->
+      <rect x="180" y="690" width="270" height="90" rx="8" fill="#e2f1d1" stroke="#498205" stroke-width="2" filter="url(#shadow)"/>
+      <text x="315" y="718" text-anchor="middle" font-weight="bold" font-size="13" fill="#2d5203">Microsoft Teams Channel</text>
+      <text x="315" y="740" text-anchor="middle" font-size="11" fill="#333">Actionable Adaptive Card v1.4</text>
+      <text x="315" y="760" text-anchor="middle" font-size="11" fill="#498205">Direct Portal & Incident Links</text>
+
+      <rect x="510" y="690" width="270" height="90" rx="8" fill="#e2f1d1" stroke="#498205" stroke-width="2" filter="url(#shadow)"/>
+      <text x="645" y="718" text-anchor="middle" font-weight="bold" font-size="13" fill="#2d5203">Office 365 Outlook / Exchange</text>
+      <text x="645" y="740" text-anchor="middle" font-size="11" fill="#333">HTML Email Alert</text>
+      <text x="645" y="760" text-anchor="middle" font-size="11" fill="#498205">Sent to App Owner & Alert DL</text>
+
+      <!-- Arrows from Incident Creation to Notifications -->
+      <line x1="340" y1="625" x2="315" y2="690" stroke="#498205" stroke-width="2" marker-end="url(#arrow)"/>
+      <line x1="390" y1="625" x2="615" y2="690" stroke="#498205" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- 8. Observability -->
+      <rect x="250" y="820" width="460" height="60" rx="8" fill="#fce3d9" stroke="#d83b01" stroke-width="2" filter="url(#shadow)"/>
+      <text x="480" y="845" text-anchor="middle" font-weight="bold" font-size="13" fill="#a80000">7. Azure Log Analytics Workspace (law-appmon-prod-100)</text>
+      <text x="480" y="865" text-anchor="middle" font-size="11" fill="#333">WorkflowRuntime Telemetry • KQL Audits • Alerts on Failure</text>
+
+      <line x1="480" y1="240" x2="80" y2="820" stroke="#d83b01" stroke-width="1.2" stroke-dasharray="4"/>
+      <line x1="80" y1="820" x2="250" y2="845" stroke="#d83b01" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#arrow)"/>
+    </svg>
+
+    <div class="instructions">
+      <strong>💡 View Options:</strong>
+      <ul>
+        <li><strong>In VS Code:</strong> Open <a href="ARCHITECTURE.md"><code>docs/ARCHITECTURE.md</code></a> and press <code>Ctrl+Shift+V</code> to view the native rendered Mermaid diagram.</li>
+        <li><strong>In Browser:</strong> Double-click this file (<code>docs/architecture-viewer.html</code>) to view this clean vector diagram anytime.</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
+

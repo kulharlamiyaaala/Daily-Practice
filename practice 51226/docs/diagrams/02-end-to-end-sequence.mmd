@@ -1,0 +1,27 @@
+sequenceDiagram
+    actor Operator
+    participant Extract as 01-extract-unused.ps1
+    participant AzCLI as Azure CLI (az login)
+    participant ARM as Azure Resource Manager
+    actor Approver
+    participant Delete as 02-delete-approved.ps1
+
+    Operator->>Extract: Run extraction
+    Extract->>AzCLI: az account show
+    AzCLI-->>Extract: Subscription & Tenant Context
+    Extract->>ARM: Query disks, snapshots, IPs, NICs, NSGs, RGs, locks
+    ARM-->>Extract: Resource JSON payloads
+    Extract-->>Operator: output/unused-resources-<ts>.csv
+
+    Operator->>Approver: Share CSV for review
+    Approver-->>Operator: Return CSV with APPROVED + Ticket
+
+    Operator->>Delete: Run with -ManifestPath (Dry-Run)
+    Delete->>ARM: Re-verify resource state & locks
+    ARM-->>Delete: Current state OK
+    Delete-->>Operator: Dry-Run Audit Log
+
+    Operator->>Delete: Run with -Execute
+    Delete->>ARM: az resource delete --ids <id>
+    ARM-->>Delete: 200 OK / 202 Accepted
+    Delete-->>Operator: deletion-results-<ts>.csv + audit-<ts>.jsonl

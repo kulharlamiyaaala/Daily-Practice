@@ -1,0 +1,110 @@
+digraph AzureAppRegistrationMonitoringProd {
+    // Universal, safe Graphviz configuration
+    graph [
+        rankdir = "TB",
+        nodesep = 0.5,
+        ranksep = 0.7,
+        bgcolor = "white",
+        fontname = "Arial",
+        fontsize = 12
+    ];
+
+    node [
+        fontname = "Arial",
+        fontsize = 10,
+        shape = "box",
+        style = "filled",
+        fillcolor = "#EBF3FB",
+        color = "#0078D4",
+        penwidth = 1.2
+    ];
+
+    edge [
+        fontname = "Arial",
+        fontsize = 8,
+        penwidth = 1.0,
+        color = "#444444"
+    ];
+
+    // Clusters
+    subgraph cluster_01 {
+        label = "1. TRIGGER LAYER";
+        style = "dotted";
+        color = "#0078D4";
+        timer [label = "Recurrence Trigger\n(Daily at 06:00 UTC)", fillcolor = "#D2E5F7"];
+    }
+
+    subgraph cluster_02 {
+        label = "2. SECURITY & SECRETS LAYER";
+        style = "dotted";
+        color = "#107C10";
+        uami [label = "Managed Identity\n(id-appmon-prod-scanner)\nRole: Application.Read.All", fillcolor = "#D5EAD5", color = "#107C10"];
+        akv [label = "Azure Key Vault\n(kv-appmon-prod-100)\nStores ServiceNow Credentials", fillcolor = "#E6F3E6", color = "#107C10"];
+    }
+
+    subgraph cluster_03 {
+        label = "3. ENTRA ID (DATA SOURCE)";
+        style = "dotted";
+        color = "#008272";
+        msgraph [label = "Microsoft Graph API\nGET /v1.0/applications\n(100 Apps + Keys + Owners)", fillcolor = "#D1F0EC", color = "#008272"];
+    }
+
+    subgraph cluster_04 {
+        label = "4. ORCHESTRATION & MATH ENGINE";
+        style = "solid";
+        color = "#5C2D91";
+        fillcolor = "#F9F6FC";
+        logic_app [label = "Azure Logic App\n(la-appmon-prod-100)\nServerless Orchestrator", fillcolor = "#EADDF6", color = "#5C2D91"];
+        calc_math [label = "Calculate Remaining Days\nTicks(End) - Ticks(UtcNow)", fillcolor = "#FFF4CE", color = "#D83B01"];
+        scope_filter [label = "Window Check:\n0 <= Days <= 15 ?", shape = "diamond", fillcolor = "#FFF4CE", color = "#D83B01"];
+        milestone_gate [label = "Milestone Check:\nDays in [15, 7, 3, 1] ?", shape = "diamond", fillcolor = "#FFF4CE", color = "#D83B01"];
+        dedup_gen [label = "Generate Composite Key:\nAppId_KeyId_ExpiryDate", fillcolor = "#EDEBE9", color = "#323130"];
+    }
+
+    subgraph cluster_05 {
+        label = "5. SERVICENOW (ITSM)";
+        style = "solid";
+        color = "#004E8C";
+        fillcolor = "#F0F5FA";
+        snow_query [label = "Query Incident Table\ncorrelation_id = CompositeKey", fillcolor = "#D9E9F7", color = "#004E8C"];
+        snow_decision [label = "Open Ticket\nExists ?", shape = "diamond", fillcolor = "#FFE6CC", color = "#D83B01"];
+        snow_create [label = "Create Incident (POST)\nPriority: P2 / High\nAssignment: Cloud Ops", fillcolor = "#FCE3D9", color = "#D83B01"];
+        snow_update [label = "Update Work Notes (PATCH)\nLog Reminder without Duplicate", fillcolor = "#E3ECF6", color = "#004E8C"];
+    }
+
+    subgraph cluster_06 {
+        label = "6. NOTIFICATIONS";
+        style = "dotted";
+        color = "#498205";
+        teams_alert [label = "Microsoft Teams\nAdaptive Card Alert with Links", fillcolor = "#E2F1D1", color = "#498205"];
+        email_alert [label = "Outlook Email Alert\nHTML Table to Owner & DL", fillcolor = "#E2F1D1", color = "#498205"];
+    }
+
+    subgraph cluster_07 {
+        label = "7. OBSERVABILITY";
+        style = "dotted";
+        color = "#D83B01";
+        law [label = "Log Analytics Workspace\n(law-appmon-prod-100)\nTelemetry & Execution Logs", fillcolor = "#FCE3D9", color = "#D83B01"];
+    }
+
+    // Connectors
+    timer -> logic_app [label = "Trigger"];
+    logic_app -> uami [label = "Auth Token", style = "dashed"];
+    uami -> akv [label = "Access Secrets", style = "dashed"];
+    akv -> logic_app [label = "Credentials"];
+    logic_app -> msgraph [label = "Fetch Apps"];
+    msgraph -> logic_app [label = "100 Apps Payload"];
+    logic_app -> calc_math [label = "Loop Apps"];
+    calc_math -> scope_filter;
+    scope_filter -> milestone_gate [label = "Yes"];
+    scope_filter -> law [label = "No (>15 Days)", style = "dotted"];
+    milestone_gate -> dedup_gen [label = "Yes"];
+    milestone_gate -> law [label = "No (Not Milestone)", style = "dotted"];
+    dedup_gen -> snow_query;
+    snow_query -> snow_decision;
+    snow_decision -> snow_create [label = "No (0 Tickets)"];
+    snow_decision -> snow_update [label = "Yes (Found)"];
+    snow_create -> teams_alert;
+    snow_create -> email_alert;
+    logic_app -> law [label = "Runtime Logs", style = "dashed"];
+}

@@ -1,0 +1,14 @@
+flowchart TD
+    A["Operator Local Session (az login)"] --> B["Phase 1: Context & Guardrail Check (Subscription Allowlist & Tenant ID)"]
+    B --> C["Phase 2: Unused Resource Extraction (az CLI)"]
+    C --> D["Filter Engine (Exclude Locks, Protected Tags, 14-Day Grace Period)"]
+    D --> E["Approval Manifest (output/unused-resources.csv)"]
+    E --> F{"Human Approval Gate"}
+    F -- "REJECTED / DEFERRED" --> G["Skip & Log Decision"]
+    F -- "APPROVED (+ Ticket & Approver)" --> H["Phase 3: Pre-Delete Live Re-Verification"]
+    H --> I{"Still Unused & Unlocked?"}
+    I -- "No (State Changed)" --> J["Abort Item & Log Warning"]
+    I -- "Yes" --> K{"Dry-Run Mode?"}
+    K -- "Yes" --> L["Simulate Delete & Log"]
+    K -- "No (-Execute)" --> M["Execute az resource delete"]
+    M --> N["Audit Log (JSONL) & Deletion Results CSV"]

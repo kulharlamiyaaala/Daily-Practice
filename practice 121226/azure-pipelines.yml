@@ -1,0 +1,300 @@
+# Manual trigger only — select environment, action, and service connection at run time
+trigger: none
+pr: none
+
+parameters:
+  - name: environment
+    displayName: 'Target Environment'
+    type: string
+    default: 'dev'
+    values:
+      - dev
+      - qa
+      - prod
+
+  - name: action
+    displayName: 'Terraform Action'
+    type: string
+    default: 'plan'
+    values:
+      - plan
+      - apply
+      - destroy
+
+  - name: serviceConnection
+    displayName: 'Azure Service Connection Name'
+    type: string
+    default: 'azure-nextops-spn'
+
+  - name: runTflint
+    displayName: 'Run TFLint (Linting)'
+    type: boolean
+    default: true
+
+  - name: runTfsec
+    displayName: 'Run tfsec (Security)'
+    type: boolean
+    default: true
+
+  - name: runCheckov
+    displayName: 'Run Checkov (Security)'
+    type: boolean
+    default: true
+
+  - name: runTrivy
+    displayName: 'Run Trivy (Security)'
+    type: boolean
+    default: true
+
+  - name: failOnSecurityIssues
+    displayName: 'Fail Pipeline on Security Findings'
+    type: boolean
+    default: false
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - group: 'nextops-${{ parameters.environment }}-secrets' # Define secret variable: ADMIN_PASSWORD
+  - name: workingDir
+    value: '$(System.DefaultWorkingDirectory)/environments/${{ parameters.environment }}'
+
+stages:
+  # ============================================================================
+  # STAGE 1: Security Scan & Linting (TFLint + tfsec, Checkov, Trivy)
+  # ============================================================================
+  - ${{ if or(parameters.runTflint, parameters.runTfsec, parameters.runCheckov, parameters.runTrivy) }}:
+    - stage: Security_Scan
+      displayName: '1. Lint & Security Scan'
+      jobs:
+        - job: IaC_Security_Scan
+          displayName: 'Lint & IaC Security Scan'
+          steps:
+            - checkout: self
+
+            # --- Linting Tool: TFLint ---
+            - ${{ if parameters.runTflint }}:
+              - script: |
+                  curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+                  tflint --version
+                  tflint --recursive
+                displayName: 'Lint: TFLint'
+                continueOnError: ${{ not(parameters.failOnSecurityIssues) }}
+
+            # --- Security Tool 1: tfsec ---
+            - ${{ if parameters.runTfsec }}:
+              - script: |
+                  curl -s https://raw.githubusercontent.com/aquasecurity/tfsec/master/scripts/install_linux.sh | bash
+                  tfsec --version
+                  mkdir -p $(Build.ArtifactStagingDirectory)/security-reports
+                  tfsec . --format sarif --out $(Build.ArtifactStagingDirectory)/security-reports/tfsec-results.sarif --soft-fail || true
+                  tfsec .
+                displayName: 'Security 1: tfsec'
+                continueOnError: ${{ not(parameters.failOnSecurityIssues) }}
+
+            # --- Security Tool 2: Checkov ---
+            - ${{ if parameters.runCheckov }}:
+              - script: |
+                  pip3 install --quiet checkov
+                  checkov --version
+                  mkdir -p $(Build.ArtifactStagingDirectory)/security-reports
+                  checkov -d . --framework terraform \
+                    --output cli \
+                    --output junitxml \
+                    --output-file-path console,$(Build.ArtifactStagingDirectory)/security-reports
+                displayName: 'Security 2: Checkov'
+                continueOnError: ${{ not(parameters.failOnSecurityIssues) }}
+
+            # --- Security Tool 3: Trivy ---
+            - ${{ if parameters.runTrivy }}:
+              - script: |
+                  sudo apt-get update -qq && sudo apt-get install -y -qq wget apt-transport-https gnupg lsb-release
+                  wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+                  echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/trivy.list
+                  sudo apt-get update -qq && sudo apt-get install -y -qq trivy
+                  trivy config . --severity MEDIUM,HIGH,CRITICAL --format table
+                displayName: 'Security 3: Trivy'
+                continueOnError: ${{ not(parameters.failOnSecurityIssues) }}
+
+            - ${{ if parameters.runCheckov }}:
+              - task: PublishTestResults@2
+                displayName: 'Publish Checkov JUnit Results'
+                condition: always()
+                inputs:
+                  testResultsFormat: 'JUnit'
+                  testResultsFiles: '$(Build.ArtifactStagingDirectory)/security-reports/*.xml'
+                  testRunTitle: 'Checkov IaC Scan (${{ parameters.environment }})'
+                  failTaskOnFailedTests: ${{ parameters.failOnSecurityIssues }}
+
+            - ${{ if or(parameters.runTfsec, parameters.runCheckov) }}:
+              - task: PublishPipelineArtifact@1
+                displayName: 'Publish Security Scan Reports'
+                condition: always()
+                inputs:
+                  targetPath: '$(Build.ArtifactStagingDirectory)/security-reports'
+                  artifact: 'iac-security-reports-${{ parameters.environment }}'
+
+  # ============================================================================
+  # STAGE 2: Terraform Init & Validate
+  # ============================================================================
+  - stage: Terraform_Init
+    displayName: '2. Terraform Init (${{ parameters.environment }})'
+    ${{ if or(parameters.runTflint, parameters.runTfsec, parameters.runCheckov, parameters.runTrivy) }}:
+      dependsOn: Security_Scan
+      condition: succeeded()
+    ${{ else }}:
+      dependsOn: []
+    jobs:
+      - job: Init_Job
+        displayName: 'Terraform Init & Validate'
+        steps:
+          - checkout: self
+
+          - task: TerraformInstaller@1
+            displayName: 'Install Terraform'
+            inputs:
+              terraformVersion: 'latest'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Init'
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              workingDirectory: '$(workingDir)'
+              backendServiceArm: '${{ parameters.serviceConnection }}'
+              backendAzureRmResourceGroupName: 'rg-terraform-state'
+              backendAzureRmStorageAccountName: 'stnextopstfstate'
+              backendAzureRmContainerName: 'tfstate'
+              backendAzureRmKey: '${{ parameters.environment }}.terraform.tfstate'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Validate'
+            inputs:
+              provider: 'azurerm'
+              command: 'validate'
+              workingDirectory: '$(workingDir)'
+
+  # ============================================================================
+  # STAGE 3: Terraform Plan
+  # ============================================================================
+  - stage: Terraform_Plan
+    displayName: '3. Terraform Plan (${{ parameters.environment }})'
+    dependsOn: Terraform_Init
+    condition: succeeded()
+    jobs:
+      - job: Plan_Job
+        displayName: 'Terraform Plan'
+        steps:
+          - checkout: self
+
+          - task: TerraformInstaller@1
+            displayName: 'Install Terraform'
+            inputs:
+              terraformVersion: 'latest'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Init'
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              workingDirectory: '$(workingDir)'
+              backendServiceArm: '${{ parameters.serviceConnection }}'
+              backendAzureRmResourceGroupName: 'rg-terraform-state'
+              backendAzureRmStorageAccountName: 'stnextopstfstate'
+              backendAzureRmContainerName: 'tfstate'
+              backendAzureRmKey: '${{ parameters.environment }}.terraform.tfstate'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Plan'
+            condition: ne('${{ parameters.action }}', 'destroy')
+            env:
+              TF_VAR_admin_password: $(ADMIN_PASSWORD)
+            inputs:
+              provider: 'azurerm'
+              command: 'plan'
+              workingDirectory: '$(workingDir)'
+              environmentServiceNameAzureRM: '${{ parameters.serviceConnection }}'
+              commandOptions: '-input=false -out=tfplan'
+
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Plan (Destroy)'
+            condition: eq('${{ parameters.action }}', 'destroy')
+            env:
+              TF_VAR_admin_password: $(ADMIN_PASSWORD)
+            inputs:
+              provider: 'azurerm'
+              command: 'plan'
+              workingDirectory: '$(workingDir)'
+              environmentServiceNameAzureRM: '${{ parameters.serviceConnection }}'
+              commandOptions: '-destroy -input=false -out=tfplan'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Terraform Plan Artifact'
+            inputs:
+              targetPath: '$(workingDir)/tfplan'
+              artifact: 'tfplan-${{ parameters.environment }}'
+
+  # ============================================================================
+  # STAGE 4: Manual Approval + Terraform Apply / Destroy
+  # ============================================================================
+  - stage: Terraform_Apply
+    displayName: '4. Terraform ${{ parameters.action }} (${{ parameters.environment }})'
+    dependsOn: Terraform_Plan
+    condition: and(succeeded(), or(eq('${{ parameters.action }}', 'apply'), eq('${{ parameters.action }}', 'destroy')))
+    jobs:
+      - job: Manual_Approval
+        displayName: 'Manual Approval'
+        pool: server
+        timeoutInMinutes: 4320
+        steps:
+          - task: ManualValidation@0
+            displayName: 'Approve ${{ parameters.action }} for ${{ parameters.environment }}'
+            inputs:
+              instructions: 'Review the Terraform Plan from Stage 3 before approving ${{ parameters.action }} on ${{ parameters.environment }}.'
+              onTimeout: 'reject'
+
+      - deployment: Apply_Job
+        displayName: 'Terraform Apply'
+        dependsOn: Manual_Approval
+        condition: succeeded()
+        environment: 'nextops-${{ parameters.environment }}'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: TerraformInstaller@1
+                  displayName: 'Install Terraform'
+                  inputs:
+                    terraformVersion: 'latest'
+
+                - task: DownloadPipelineArtifact@2
+                  displayName: 'Download Terraform Plan'
+                  inputs:
+                    buildType: 'current'
+                    artifactName: 'tfplan-${{ parameters.environment }}'
+                    targetPath: '$(workingDir)'
+
+                - task: TerraformTaskV4@4
+                  displayName: 'Terraform Init'
+                  inputs:
+                    provider: 'azurerm'
+                    command: 'init'
+                    workingDirectory: '$(workingDir)'
+                    backendServiceArm: '${{ parameters.serviceConnection }}'
+                    backendAzureRmResourceGroupName: 'rg-terraform-state'
+                    backendAzureRmStorageAccountName: 'stnextopstfstate'
+                    backendAzureRmContainerName: 'tfstate'
+                    backendAzureRmKey: '${{ parameters.environment }}.terraform.tfstate'
+
+                - task: TerraformTaskV4@4
+                  displayName: 'Terraform Apply'
+                  env:
+                    TF_VAR_admin_password: $(ADMIN_PASSWORD)
+                  inputs:
+                    provider: 'azurerm'
+                    command: 'apply'
+                    workingDirectory: '$(workingDir)'
+                    environmentServiceNameAzureRM: '${{ parameters.serviceConnection }}'
+                    commandOptions: '-input=false -auto-approve tfplan'

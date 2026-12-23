@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> EXTRACTED
+    EXTRACTED --> PENDING : Written to CSV
+    PENDING --> REJECTED : Reviewer sets REJECTED
+    PENDING --> APPROVED : Reviewer sets APPROVED + Ticket
+    APPROVED --> VALIDATING : Script 02 Pre-Flight
+    VALIDATING --> SKIPPED : State changed / Lock / Tag / Dry-Run
+    VALIDATING --> DELETING : Live Mode & Checks Pass
+    DELETING --> DELETED : az resource delete exit 0
+    DELETING --> FAILED : Retries exhausted
+    REJECTED --> [*]
+    SKIPPED --> [*]
+    DELETED --> [*]
+    FAILED --> [*]

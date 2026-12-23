@@ -1,0 +1,394 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 980" width="100%" height="100%" style="background:#090d16; font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="bgGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1329" />
+      <stop offset="50%" stop-color="#090d16" />
+      <stop offset="100%" stop-color="#080b12" />
+    </linearGradient>
+
+    <linearGradient id="gradHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#c084fc" />
+    </linearGradient>
+
+    <linearGradient id="gradEdge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+
+    <linearGradient id="gradTier1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0369a1" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.05" />
+    </linearGradient>
+
+    <linearGradient id="gradTier2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#047857" stop-opacity="0.05" />
+    </linearGradient>
+
+    <linearGradient id="gradTier3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#6d28d9" stop-opacity="0.05" />
+    </linearGradient>
+
+    <linearGradient id="cardDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+
+    <filter id="glowBlue" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <!-- Markers -->
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" />
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c" />
+    </marker>
+  </defs>
+
+  <!-- Background Base -->
+  <rect width="1440" height="980" fill="url(#bgGlow)" />
+  <rect x="20" y="20" width="1400" height="940" rx="16" fill="none" stroke="#1e293b" stroke-width="1.5" />
+
+  <!-- Title / Executive Header -->
+  <g transform="translate(60, 45)">
+    <rect x="0" y="0" width="46" height="46" rx="10" fill="#f59e0b" />
+    <path d="M12 34 L23 12 L34 34 Z M18 28 L28 28" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linejoin="round" />
+    <text x="60" y="24" fill="#f8fafc" font-size="22" font-weight="800" letter-spacing="0.5">RAJESH CEMENTS • 3-TIER ENTERPRISE SCADA &amp; LOGISTICS PLATFORM</text>
+    <text x="60" y="42" fill="#94a3b8" font-size="13" font-weight="500">End-to-End Microservices Architecture: IoT SCADA Telemetry, 3D Digital Twin, Automated Weighbridge, and Cloud Data Tier</text>
+  </g>
+
+  <!-- Badge / Tags -->
+  <g transform="translate(1120, 52)">
+    <rect x="0" y="0" width="100" height="26" rx="13" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="50" y="17" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">FASTAPI 0.115</text>
+    <rect x="110" y="0" width="95" height="26" rx="13" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="157" y="17" fill="#a855f7" font-size="11" font-weight="700" text-anchor="middle">POSTGRES 16</text>
+    <rect x="215" y="0" width="90" height="26" rx="13" fill="#1e293b" stroke="#334155" stroke-width="1" />
+    <text x="260" y="17" fill="#34d399" font-size="11" font-weight="700" text-anchor="middle">REACT 19</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- LAYER 0: EDGE & PHYSICAL PLANT SUBSYSTEMS (LEFT COLUMN) -->
+  <!-- ========================================================================= -->
+  <g transform="translate(50, 115)">
+    <!-- Boundary Box -->
+    <rect x="0" y="0" width="310" height="815" rx="14" fill="#0f172a" stroke="#d97706" stroke-width="1.8" stroke-dasharray="6,4" />
+    <rect x="18" y="-12" width="220" height="24" rx="6" fill="#78350f" />
+    <text x="128" y="4" fill="#fef3c7" font-size="11" font-weight="700" text-anchor="middle">🏭 PLANT &amp; LOGISTICS EDGE (SCADA)</text>
+
+    <!-- Subsystem 1: Rotary Kiln -->
+    <g transform="translate(18, 30)">
+      <rect x="0" y="0" width="274" height="82" rx="10" fill="url(#cardDark)" stroke="#b91c1c" stroke-width="1.5" filter="url(#cardShadow)" />
+      <circle cx="20" cy="22" r="7" fill="#ef4444" />
+      <text x="35" y="26" fill="#f87171" font-size="13" font-weight="700">Rotary Kiln (Core Island)</text>
+      <text x="20" y="48" fill="#fca5a5" font-size="11" font-weight="600">Burning Zone: 1400–1500°C</text>
+      <text x="20" y="66" fill="#94a3b8" font-size="10">Kiln: 4.2 RPM • Shell: 312°C • 685 kW</text>
+    </g>
+
+    <!-- Subsystem 2: Preheater Cyclone -->
+    <g transform="translate(18, 124)">
+      <rect x="0" y="0" width="274" height="74" rx="10" fill="url(#cardDark)" stroke="#ea580c" stroke-width="1.5" filter="url(#cardShadow)" />
+      <circle cx="20" cy="20" r="7" fill="#f97316" />
+      <text x="35" y="24" fill="#fdba74" font-size="13" font-weight="700">Preheater Cyclone Tower</text>
+      <text x="20" y="45" fill="#e2e8f0" font-size="11">Gas Temp: 860°C • Draft: -62 mbar</text>
+      <text x="20" y="62" fill="#94a3b8" font-size="10">O2: 3.1% • CO: 0.04% (6-Stage Suspension)</text>
+    </g>
+
+    <!-- Subsystem 3: Raw Mill & Crusher -->
+    <g transform="translate(18, 210)">
+      <rect x="0" y="0" width="274" height="74" rx="10" fill="url(#cardDark)" stroke="#475569" stroke-width="1.5" filter="url(#cardShadow)" />
+      <circle cx="20" cy="20" r="7" fill="#64748b" />
+      <text x="35" y="24" fill="#cbd5e1" font-size="13" font-weight="700">Raw Mill VRM &amp; Crusher</text>
+      <text x="20" y="45" fill="#e2e8f0" font-size="11">Feed: 280 T/h • Power: 2,950 kW</text>
+      <text x="20" y="62" fill="#94a3b8" font-size="10">Vibration: 2.8 mm/s • DP: 85 mbar</text>
+    </g>
+
+    <!-- Subsystem 4: Clinker Cooler & Ball Mill -->
+    <g transform="translate(18, 296)">
+      <rect x="0" y="0" width="274" height="74" rx="10" fill="url(#cardDark)" stroke="#475569" stroke-width="1.5" filter="url(#cardShadow)" />
+      <circle cx="20" cy="20" r="7" fill="#64748b" />
+      <text x="35" y="24" fill="#cbd5e1" font-size="13" font-weight="700">Clinker Cooler &amp; Cement Mill</text>
+      <text x="20" y="45" fill="#e2e8f0" font-size="11">Mill Output: 190 T/h • Bearing: 68°C</text>
+      <text x="20" y="62" fill="#94a3b8" font-size="10">Grate Speed: 14.5 spm • Sec. Air: 1020°C</text>
+    </g>
+
+    <!-- Subsystem 5: Silos & ESP -->
+    <g transform="translate(18, 382)">
+      <rect x="0" y="0" width="274" height="74" rx="10" fill="url(#cardDark)" stroke="#475569" stroke-width="1.5" filter="url(#cardShadow)" />
+      <circle cx="20" cy="20" r="7" fill="#64748b" />
+      <text x="35" y="24" fill="#cbd5e1" font-size="13" font-weight="700">Silos &amp; ESP Emission Filters</text>
+      <text x="20" y="45" fill="#e2e8f0" font-size="11">Clinker Silo: 78% • Fly Ash: 82%</text>
+      <text x="20" y="62" fill="#34d399" font-size="10">Stack Dust: 18.5 mg/Nm³ (Limit: &lt;30)</text>
+    </g>
+
+    <!-- Subsystem 6: Logistics Weighbridge WB-01/WB-02 -->
+    <g transform="translate(18, 470)">
+      <rect x="0" y="0" width="274" height="110" rx="10" fill="url(#cardDark)" stroke="#2563eb" stroke-width="1.5" filter="url(#cardShadow)" />
+      <circle cx="20" cy="20" r="7" fill="#3b82f6" />
+      <text x="35" y="24" fill="#93c5fd" font-size="13" font-weight="700">Entry / Exit Weighbridges</text>
+      <text x="20" y="46" fill="#e2e8f0" font-size="11">WB-01 (Inbound): Limestone, Coal</text>
+      <text x="20" y="64" fill="#e2e8f0" font-size="11">WB-02 (Outbound): Bagged &amp; Bulkers</text>
+      <text x="20" y="84" fill="#94a3b8" font-size="10">ANPR Cameras + UHF RFID Vehicle Scanners</text>
+      <text x="20" y="99" fill="#38bdf8" font-size="9" font-weight="600">Auto Gross / Tare / Net Weight Calc (Tons)</text>
+    </g>
+
+    <!-- Edge Gateway Box -->
+    <g transform="translate(18, 600)">
+      <rect x="0" y="0" width="274" height="190" rx="10" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.5" filter="url(#cardShadow)" />
+      <rect x="15" y="15" width="244" height="28" rx="6" fill="#312e81" />
+      <text x="137" y="34" fill="#c7d2fe" font-size="12" font-weight="700" text-anchor="middle">📡 INDUSTRIAL EDGE GATEWAY</text>
+      <text x="20" y="65" fill="#a5b4fc" font-size="11">• OPC-UA &amp; Modbus TCP Protocol Bridge</text>
+      <text x="20" y="85" fill="#a5b4fc" font-size="11">• RS-485 Weighbridge Serial Digitizer</text>
+      <text x="20" y="105" fill="#a5b4fc" font-size="11">• Edge Queue &amp; JSON Batch Packaging</text>
+      <text x="20" y="125" fill="#a5b4fc" font-size="11">• Local Ring Buffer (Store-and-Forward)</text>
+      
+      <rect x="18" y="142" width="238" height="34" rx="6" fill="#0f172a" stroke="#4f46e5" stroke-width="1" />
+      <text x="137" y="163" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">HTTP POST JSON / REST Telemetry</text>
+    </g>
+  </g>
+
+  <!-- Flow Arrow from Edge Gateway to Ingestion Microservice -->
+  <path d="M 360 805 L 430 805 L 430 330 L 450 330" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrowCyan)" />
+  <rect x="368" y="550" width="86" height="32" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1" />
+  <text x="411" y="565" fill="#38bdf8" font-size="9" font-weight="700" text-anchor="middle">REST Ingest</text>
+  <text x="411" y="576" fill="#94a3b8" font-size="8" text-anchor="middle">Port 8001</text>
+
+  <!-- ========================================================================= -->
+  <!-- CLOUD VIRTUAL NETWORK BOUNDARY -->
+  <!-- ========================================================================= -->
+  <g transform="translate(430, 115)">
+    <rect x="0" y="0" width="960" height="815" rx="14" fill="#030712" stroke="#3b82f6" stroke-width="1.8" />
+    <rect x="20" y="-12" width="410" height="24" rx="6" fill="#1d4ed8" />
+    <text x="225" y="4" fill="#eff6ff" font-size="11" font-weight="700" text-anchor="middle">☁️ CLOUD INFRASTRUCTURE (AZURE / AWS VIRTUAL NETWORK: 10.0.0.0/16)</text>
+    <text x="890" y="18" fill="#64748b" font-size="10" text-anchor="end">Subnet: 10.0.1.0/24 • Zero-Trust NSGs</text>
+
+    <!-- ======================================================================= -->
+    <!-- TIER 2: APPLICATION TIER (FASTAPI MICROSERVICES) -->
+    <!-- ======================================================================= -->
+    <g transform="translate(30, 35)">
+      <rect x="0" y="0" width="430" height="745" rx="12" fill="url(#gradTier2)" stroke="#10b981" stroke-width="1.5" />
+      <rect x="18" y="-10" width="290" height="22" rx="5" fill="#065f46" />
+      <text x="163" y="5" fill="#a7f3d0" font-size="11" font-weight="700" text-anchor="middle">TIER 2: APPLICATION MICROSERVICES</text>
+
+      <!-- Microservice A: Ingestion Service (Port 8001) -->
+      <g transform="translate(18, 30)">
+        <rect x="0" y="0" width="394" height="315" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.5" filter="url(#cardShadow)" />
+        <rect x="15" y="14" width="364" height="30" rx="6" fill="#047857" />
+        <text x="197" y="34" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">rajesh-cements-ingestion-service :8001</text>
+        <text x="197" y="58" fill="#6ee7b7" font-size="11" font-weight="600" text-anchor="middle">High-Throughput Write Path (FastAPI + asyncpg)</text>
+
+        <!-- Ingestion Endpoints -->
+        <g transform="translate(15, 75)">
+          <rect x="0" y="0" width="364" height="48" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="12" width="48" height="24" rx="4" fill="#10b981" />
+          <text x="32" y="28" fill="#022c22" font-size="10" font-weight="800" text-anchor="middle">POST</text>
+          <text x="64" y="24" fill="#ffffff" font-size="11" font-weight="600">/api/v1/telemetry/ingest</text>
+          <text x="64" y="39" fill="#94a3b8" font-size="9">Validates telemetry, checks alarm bounds &amp; writes</text>
+        </g>
+
+        <g transform="translate(15, 133)">
+          <rect x="0" y="0" width="364" height="48" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="12" width="48" height="24" rx="4" fill="#10b981" />
+          <text x="32" y="28" fill="#022c22" font-size="10" font-weight="800" text-anchor="middle">POST</text>
+          <text x="64" y="24" fill="#ffffff" font-size="11" font-weight="600">/api/v1/logistics/gate-event</text>
+          <text x="64" y="39" fill="#94a3b8" font-size="9">Records weighbridge RFID event &amp; net payload</text>
+        </g>
+
+        <g transform="translate(15, 191)">
+          <rect x="0" y="0" width="364" height="48" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="12" width="48" height="24" rx="4" fill="#10b981" />
+          <text x="32" y="28" fill="#022c22" font-size="10" font-weight="800" text-anchor="middle">POST</text>
+          <text x="64" y="24" fill="#ffffff" font-size="11" font-weight="600">/api/v1/production/record</text>
+          <text x="64" y="39" fill="#94a3b8" font-size="9">Daily clinker, ground cement, OEE &amp; power metrics</text>
+        </g>
+
+        <!-- Features list -->
+        <g transform="translate(15, 250)">
+          <text x="5" y="18" fill="#a7f3d0" font-size="10">✓ Pydantic V2 Strict Input Schema Validation</text>
+          <text x="5" y="34" fill="#a7f3d0" font-size="10">✓ Automated Dynamic Alarm Threshold Detection Engine</text>
+          <text x="5" y="50" fill="#a7f3d0" font-size="10">✓ Asynchronous Connection Pool (asyncpg 20–50 conns)</text>
+        </g>
+      </g>
+
+      <!-- Microservice B: Query Service (Port 8000) -->
+      <g transform="translate(18, 370)">
+        <rect x="0" y="0" width="394" height="345" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.5" filter="url(#cardShadow)" />
+        <rect x="15" y="14" width="364" height="30" rx="6" fill="#047857" />
+        <text x="197" y="34" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">rajesh-cements-query-service :8000</text>
+        <text x="197" y="58" fill="#6ee7b7" font-size="11" font-weight="600" text-anchor="middle">Low-Latency Read Path (FastAPI + asyncpg)</text>
+
+        <!-- Query Endpoints -->
+        <g transform="translate(15, 75)">
+          <rect x="0" y="0" width="364" height="38" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="8" width="40" height="22" rx="4" fill="#0ea5e9" />
+          <text x="28" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">GET</text>
+          <text x="56" y="23" fill="#ffffff" font-size="11" font-weight="600">/dashboard/kpis</text>
+          <text x="200" y="23" fill="#94a3b8" font-size="9">Aggregated summary &amp; active alarms</text>
+        </g>
+
+        <g transform="translate(15, 122)">
+          <rect x="0" y="0" width="364" height="38" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="8" width="40" height="22" rx="4" fill="#0ea5e9" />
+          <text x="28" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">GET</text>
+          <text x="56" y="23" fill="#ffffff" font-size="11" font-weight="600">/plant/kiln-status</text>
+          <text x="200" y="23" fill="#94a3b8" font-size="9">Real-time kiln, cyclone &amp; cooler SCADA</text>
+        </g>
+
+        <g transform="translate(15, 169)">
+          <rect x="0" y="0" width="364" height="38" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="8" width="40" height="22" rx="4" fill="#0ea5e9" />
+          <text x="28" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">GET</text>
+          <text x="56" y="23" fill="#ffffff" font-size="11" font-weight="600">/logistics/gate-feed</text>
+          <text x="200" y="23" fill="#94a3b8" font-size="9">Live weighbridge vehicle events &amp; TAT</text>
+        </g>
+
+        <g transform="translate(15, 216)">
+          <rect x="0" y="0" width="364" height="38" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="8" width="40" height="22" rx="4" fill="#0ea5e9" />
+          <text x="28" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">GET</text>
+          <text x="56" y="23" fill="#ffffff" font-size="11" font-weight="600">/production/daily-summary</text>
+          <text x="200" y="23" fill="#94a3b8" font-size="9">7-day trends, clinker MT &amp; OEE %</text>
+        </g>
+
+        <g transform="translate(15, 263)">
+          <rect x="0" y="0" width="364" height="38" rx="6" fill="#022c22" stroke="#059669" stroke-width="1" />
+          <rect x="8" y="8" width="40" height="22" rx="4" fill="#0ea5e9" />
+          <text x="28" y="23" fill="#ffffff" font-size="9" font-weight="800" text-anchor="middle">GET</text>
+          <text x="56" y="23" fill="#ffffff" font-size="11" font-weight="600">/alarms/active</text>
+          <text x="200" y="23" fill="#94a3b8" font-size="9">Active critical/warning plant alarms</text>
+        </g>
+
+        <text x="20" y="325" fill="#6ee7b7" font-size="10">Sub-10ms latency • Connection pooling • CORS enabled for Dashboard</text>
+      </g>
+    </g>
+
+    <!-- ======================================================================= -->
+    <!-- TIER 1: PRESENTATION TIER (TOP RIGHT) -->
+    <!-- ======================================================================= -->
+    <g transform="translate(490, 35)">
+      <rect x="0" y="0" width="440" height="345" rx="12" fill="url(#gradTier1)" stroke="#0ea5e9" stroke-width="1.5" />
+      <rect x="18" y="-10" width="280" height="22" rx="5" fill="#0369a1" />
+      <text x="158" y="5" fill="#e0f2fe" font-size="11" font-weight="700" text-anchor="middle">TIER 1: PRESENTATION TIER (:80)</text>
+
+      <rect x="18" y="24" width="404" height="305" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2" filter="url(#cardShadow)" />
+      
+      <!-- Nginx Web Server -->
+      <g transform="translate(30, 38)">
+        <rect x="0" y="0" width="380" height="32" rx="6" fill="#075985" />
+        <text x="190" y="21" fill="#f0f9ff" font-size="12" font-weight="700" text-anchor="middle">Nginx Web Server (Port 80) • SPA Routing Fallback</text>
+      </g>
+
+      <!-- React 19 Frontend Modules -->
+      <g transform="translate(30, 80)">
+        <rect x="0" y="0" width="180" height="52" rx="6" fill="#082f49" stroke="#0284c7" stroke-width="1" />
+        <text x="10" y="20" fill="#38bdf8" font-size="11" font-weight="700">KPI Summary Strip</text>
+        <text x="10" y="38" fill="#94a3b8" font-size="9">Daily MT, OEE%, Power, In/Out</text>
+
+        <rect x="195" y="0" width="185" height="52" rx="6" fill="#082f49" stroke="#0284c7" stroke-width="1" />
+        <text x="205" y="20" fill="#38bdf8" font-size="11" font-weight="700">3D Plant Digital Twin</text>
+        <text x="205" y="38" fill="#94a3b8" font-size="9">Three.js / React Three Fiber</text>
+      </g>
+
+      <g transform="translate(30, 142)">
+        <rect x="0" y="0" width="180" height="52" rx="6" fill="#082f49" stroke="#0284c7" stroke-width="1" />
+        <text x="10" y="20" fill="#38bdf8" font-size="11" font-weight="700">Kiln &amp; Mill Sensor Trends</text>
+        <text x="10" y="38" fill="#94a3b8" font-size="9">Recharts Timeseries Graphs</text>
+
+        <rect x="195" y="0" width="185" height="52" rx="6" fill="#082f49" stroke="#0284c7" stroke-width="1" />
+        <text x="205" y="20" fill="#38bdf8" font-size="11" font-weight="700">Gate &amp; Weighbridge Feed</text>
+        <text x="205" y="38" fill="#94a3b8" font-size="9">Live ANPR / RFID Trucks &amp; TAT</text>
+      </g>
+
+      <g transform="translate(30, 204)">
+        <rect x="0" y="0" width="380" height="54" rx="6" fill="#082f49" stroke="#ef4444" stroke-width="1" />
+        <text x="15" y="22" fill="#f87171" font-size="11" font-weight="700">Industrial Alarms Center (Active / Ack / Clear)</text>
+        <text x="15" y="40" fill="#fca5a5" font-size="9">Real-time alerts on Kiln Overheat, VRM Vibration &amp; Emission Limit</text>
+      </g>
+
+      <text x="35" y="295" fill="#7dd3fc" font-size="10">Built with React 19, TypeScript, Vite, Tailwind CSS v4 &amp; Lucide Icons</text>
+    </g>
+
+    <!-- Query flow arrow from React App to Query Microservice -->
+    <path d="M 490 280 L 460 280 L 460 520 L 442 520" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)" />
+    <rect x="444" y="380" width="70" height="24" rx="4" fill="#082f49" stroke="#0284c7" stroke-width="1" />
+    <text x="479" y="396" fill="#38bdf8" font-size="8" font-weight="700" text-anchor="middle">GET Queries</text>
+
+    <!-- ======================================================================= -->
+    <!-- TIER 3: DATA TIER (POSTGRESQL - BOTTOM RIGHT) -->
+    <!-- ======================================================================= -->
+    <g transform="translate(490, 410)">
+      <rect x="0" y="0" width="440" height="370" rx="12" fill="url(#gradTier3)" stroke="#8b5cf6" stroke-width="1.5" />
+      <rect x="18" y="-10" width="310" height="22" rx="5" fill="#581c87" />
+      <text x="173" y="5" fill="#ede9fe" font-size="11" font-weight="700" text-anchor="middle">TIER 3: DATA TIER (POSTGRESQL 16 :5432)</text>
+
+      <rect x="18" y="24" width="404" height="330" rx="10" fill="#2e1065" stroke="#a855f7" stroke-width="1.2" filter="url(#cardShadow)" />
+      <text x="35" y="48" fill="#d8b4fe" font-size="13" font-weight="800">Database: rajesh_cements_db</text>
+      <text x="35" y="66" fill="#c084fc" font-size="10">Extensions: pgcrypto (UUIDs), uuid-ossp, btree_gist</text>
+
+      <!-- Table 1 -->
+      <g transform="translate(30, 80)">
+        <rect x="0" y="0" width="380" height="48" rx="6" fill="#1e1035" stroke="#7c3aed" stroke-width="1" />
+        <text x="12" y="20" fill="#f5f3ff" font-size="11" font-weight="700">plant_telemetry</text>
+        <text x="12" y="36" fill="#a78bfa" font-size="9">id, equip_id, equip_type, timestamp, temp, press, power_kw, feed_tph, vib, metrics_jsonb</text>
+      </g>
+
+      <!-- Table 2 -->
+      <g transform="translate(30, 136)">
+        <rect x="0" y="0" width="380" height="48" rx="6" fill="#1e1035" stroke="#7c3aed" stroke-width="1" />
+        <text x="12" y="20" fill="#f5f3ff" font-size="11" font-weight="700">gate_logistics</text>
+        <text x="12" y="36" fill="#a78bfa" font-size="9">id, vehicle_no, vehicle_type, material, gate_type, gross_wt, tare_wt, net_weight_t, rfid</text>
+      </g>
+
+      <!-- Table 3 -->
+      <g transform="translate(30, 192)">
+        <rect x="0" y="0" width="380" height="48" rx="6" fill="#1e1035" stroke="#7c3aed" stroke-width="1" />
+        <text x="12" y="20" fill="#f5f3ff" font-size="11" font-weight="700">daily_production</text>
+        <text x="12" y="36" fill="#a78bfa" font-size="9">id, date (UQ), clinker_mt, cement_mt, bags_disp, power_kwh, specific_energy, oee_pct</text>
+      </g>
+
+      <!-- Table 4 -->
+      <g transform="translate(30, 248)">
+        <rect x="0" y="0" width="380" height="48" rx="6" fill="#1e1035" stroke="#7c3aed" stroke-width="1" />
+        <text x="12" y="20" fill="#f5f3ff" font-size="11" font-weight="700">plant_alarms</text>
+        <text x="12" y="36" fill="#a78bfa" font-size="9">id, alarm_code, equip_id, severity, param, current_val, thresh_val, status, created_at</text>
+      </g>
+
+      <text x="35" y="325" fill="#c084fc" font-size="10">High-speed Views: v_latest_plant_status • v_active_alarms • v_today_logistics_kpi</text>
+      <text x="35" y="342" fill="#9333ea" font-size="9">BRIN / B-Tree timeseries indexes + GIN index on telemetry JSONB metrics</text>
+    </g>
+  </g>
+
+  <!-- Connectors between Application Tier and Database Tier -->
+  <!-- Write Path: Ingestion Service -> Database -->
+  <path d="M 442 220 L 468 220 L 468 470 L 490 470" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrowGreen)" />
+  <rect x="444" y="320" width="60" height="22" rx="4" fill="#064e3b" stroke="#10b981" stroke-width="1" />
+  <text x="474" y="335" fill="#6ee7b7" font-size="8" font-weight="700" text-anchor="middle">Write SQL</text>
+
+  <!-- Read Path: Query Service -> Database -->
+  <path d="M 442 620 L 490 620" fill="none" stroke="#c084fc" stroke-width="2.2" marker-end="url(#arrowPurple)" />
+  <rect x="444" y="608" width="56" height="22" rx="4" fill="#2e1065" stroke="#a855f7" stroke-width="1" />
+  <text x="472" y="623" fill="#d8b4fe" font-size="8" font-weight="700" text-anchor="middle">Read SQL</text>
+
+  <!-- Footer / Metadata -->
+  <g transform="translate(60, 948)">
+    <text x="0" y="0" fill="#64748b" font-size="10">Rajesh Cements Enterprise IoT SCADA Architecture • High-Availability 3-Tier Multi-Zone Deployment • Azure / AWS Ready</text>
+    <text x="1320" y="0" fill="#64748b" font-size="10" text-anchor="end">Engineered with asyncpg, FastAPI, React 19, Three.js &amp; Terraform</text>
+  </g>
+</svg>

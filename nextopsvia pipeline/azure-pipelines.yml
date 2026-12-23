@@ -1,0 +1,177 @@
+# Azure Pipeline for nextops-dashboard (React JS)
+# Matches the updated CI/CD architecture diagram:
+#   1. Build Stage / CI Stage (indoria-agent -> Publish to Azure Artifacts)
+#   2. Deploy to Dev Stage / CD Stage (Download from Azure Artifacts -> Copy over SSH)
+#   3. Manual Approval Stage (ManualValidation@0)
+#   4. Deploy to Prod Stage / CD Stage (Download from Azure Artifacts -> Copy over SSH)
+
+trigger:
+  branches:
+    include:
+      - main
+
+# Uses the self-hosted agent pool 'indoria-agent'.
+# If 'indoria-agent' is a specific agent inside another pool (e.g., 'Default'),
+# change `name` to your pool name and uncomment `demands`.
+pool:
+  name: indoria-agent
+  # demands:
+  #   - Agent.Name -equals indoria-agent
+
+variables:
+  repoUrl: 'https://github.com/devopsinsiders/nextops-dashboard.git'
+  projectDir: '$(Build.SourcesDirectory)/nextops-dashboard'
+  nodeVersion: '22.x'
+
+  # Azure Artifacts (Universal Package)
+  azureArtifactsFeed: 'nextops/<your-feed-name>' # e.g. nextops/nextops-feed
+  azureArtifactsPackage: 'nextops-dashboard'
+  packageVersion: '1.0.$(Build.BuildId)'
+
+  # SSH Service Connections (Project Settings -> Service connections -> SSH)
+  devSshServiceConnection: '<your-dev-ssh-service-connection>'
+  prodSshServiceConnection: '<your-prod-ssh-service-connection>'
+  remoteTargetFolder: '/var/www/nextops-dashboard'
+
+  # Manual Approval notification recipient
+  approverEmail: '<your-email@example.com>'
+
+stages:
+  # ---------------------------------------------------------------------------
+  # 1. Build Stage / CI Stage
+  # ---------------------------------------------------------------------------
+  - stage: Build
+    displayName: 'Build Stage / CI Stage'
+    jobs:
+      - job: BuildJob
+        displayName: 'Clone, Install, Build & Publish'
+        workspace:
+          clean: all
+        steps:
+          # 1. Git clone into $(Build.SourcesDirectory)/nextops-dashboard
+          - checkout: none
+          - script: git clone $(repoUrl)
+            displayName: '1. Git clone nextops-dashboard'
+            workingDirectory: '$(Build.SourcesDirectory)'
+
+          # 2. Install Node.js if not present
+          - task: NodeTool@0
+            displayName: '2. Install Node.js $(nodeVersion) if not present'
+            inputs:
+              versionSpec: '$(nodeVersion)'
+
+          # 3 & 4. cd $(Build.SourcesDirectory)/nextops-dashboard && npm install
+          - script: npm install
+            displayName: '4. npm install (node_modules)'
+            workingDirectory: '$(projectDir)'
+
+          # 5. npm run build (dist)
+          - script: npm run build
+            displayName: '5. npm run build (dist)'
+            workingDirectory: '$(projectDir)'
+
+          # 6. Publish to Azure Artifacts
+          - task: UniversalPackages@0
+            displayName: '6. Publish to Azure Artifacts'
+            inputs:
+              command: 'publish'
+              publishDirectory: '$(projectDir)/dist'
+              feedsToUsePublish: 'internal'
+              vstsFeedPublish: '$(azureArtifactsFeed)'
+              vstsFeedPackagePublish: '$(azureArtifactsPackage)'
+              versionOption: 'custom'
+              versionPublish: '$(packageVersion)'
+
+  # ---------------------------------------------------------------------------
+  # 2. Deploy to Dev Stage / CD Stage
+  # ---------------------------------------------------------------------------
+  - stage: DeployDev
+    displayName: 'Deploy to Dev Stage / CD Stage'
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - deployment: DeployToDev
+        displayName: 'Download & Copy to Dev VM'
+        environment: 'dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # 6. Download from Azure Artifacts
+                - task: UniversalPackages@0
+                  displayName: 'Download from Azure Artifacts'
+                  inputs:
+                    command: 'download'
+                    downloadDirectory: '$(Pipeline.Workspace)/dist'
+                    feedsToUse: 'internal'
+                    vstsFeed: '$(azureArtifactsFeed)'
+                    vstsFeedPackage: '$(azureArtifactsPackage)'
+                    vstsPackageVersion: '$(packageVersion)'
+
+                # 7. Copy artifacts using SSH
+                - task: CopyFilesOverSSH@0
+                  displayName: 'Copy artifacts to Dev using SSH'
+                  inputs:
+                    sshEndpoint: '$(devSshServiceConnection)'
+                    sourceFolder: '$(Pipeline.Workspace)/dist'
+                    contents: '**'
+                    targetFolder: '$(remoteTargetFolder)'
+                    cleanTargetFolder: true
+                    overwrite: true
+
+  # ---------------------------------------------------------------------------
+  # 3. Manual Approval Stage
+  # ---------------------------------------------------------------------------
+  - stage: ManualApproval
+    displayName: 'Manual Approval Stage'
+    dependsOn: DeployDev
+    condition: succeeded()
+    jobs:
+      - job: WaitForApproval
+        displayName: 'Wait for manual approval'
+        pool: server
+        timeoutInMinutes: 4320 # 3 days
+        steps:
+          - task: ManualValidation@0
+            displayName: 'Approve deployment to Production'
+            inputs:
+              notifyUsers: '$(approverEmail)'
+              instructions: 'Please verify the Dev deployment and approve to deploy $(azureArtifactsPackage) v$(packageVersion) to Production.'
+              onTimeout: 'reject'
+
+  # ---------------------------------------------------------------------------
+  # 4. Deploy to Prod Stage / CD Stage
+  # ---------------------------------------------------------------------------
+  - stage: DeployProd
+    displayName: 'Deploy to Prod Stage / CD Stage'
+    dependsOn: ManualApproval
+    condition: succeeded()
+    jobs:
+      - deployment: DeployToProd
+        displayName: 'Download & Copy to Prod VM'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # 6. Download from Azure Artifacts
+                - task: UniversalPackages@0
+                  displayName: 'Download from Azure Artifacts'
+                  inputs:
+                    command: 'download'
+                    downloadDirectory: '$(Pipeline.Workspace)/dist'
+                    feedsToUse: 'internal'
+                    vstsFeed: '$(azureArtifactsFeed)'
+                    vstsFeedPackage: '$(azureArtifactsPackage)'
+                    vstsPackageVersion: '$(packageVersion)'
+
+                # 7. Copy artifacts using SSH
+                - task: CopyFilesOverSSH@0
+                  displayName: 'Copy artifacts to Prod using SSH'
+                  inputs:
+                    sshEndpoint: '$(prodSshServiceConnection)'
+                    sourceFolder: '$(Pipeline.Workspace)/dist'
+                    contents: '**'
+                    targetFolder: '$(remoteTargetFolder)'
+                    cleanTargetFolder: true
+                    overwrite: true

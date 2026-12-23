@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  # ===========================================================================
+  # Tier 3: Data Tier (PostgreSQL 16)
+  # ===========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: rajesh-cements-db
+    restart: always
+    environment:
+      POSTGRES_DB: rajesh_cements_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: rajesh_cement_pwd2026
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+      - ./database/02-cements-schema.sql:/docker-entrypoint-initdb.d/02-cements-schema.sql:ro
+      - ./database/03-seed-data.sql:/docker-entrypoint-initdb.d/03-seed-data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rajesh_cements_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rajesh-net
+
+  # ===========================================================================
+  # Tier 2: Application Tier - Ingestion Microservice (Port 8001)
+  # ===========================================================================
+  ingestion-service:
+    build:
+      context: ./services/ingestion-service
+      dockerfile: Dockerfile
+    container_name: rajesh-cements-ingestion
+    restart: always
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: rajesh_cement_pwd2026
+      DB_NAME: rajesh_cements_db
+      PORT: 8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - rajesh-net
+
+  # ===========================================================================
+  # Tier 2: Application Tier - Query Microservice (Port 8000)
+  # ===========================================================================
+  query-service:
+    build:
+      context: ./services/query-service
+      dockerfile: Dockerfile
+    container_name: rajesh-cements-query
+    restart: always
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: rajesh_cement_pwd2026
+      DB_NAME: rajesh_cements_db
+      PORT: 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - rajesh-net
+
+  # ===========================================================================
+  # Tier 1: Presentation Tier - React 19 Dashboard + Nginx (Port 80)
+  # ===========================================================================
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: rajesh-cements-dashboard
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - query-service
+      - ingestion-service
+    networks:
+      - rajesh-net
+
+networks:
+  rajesh-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+    driver: local

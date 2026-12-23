@@ -1,0 +1,17 @@
+subscription_id         = "00000000-0000-0000-0000-000000000000"
+location                = "eastus"
+environment             = "prod"
+batch_size              = 100
+servicenow_instance_url = "https://your-company.service-now.com"
+servicenow_auth_token   = "YWRtaW46U2VjdXJlUGFzc3dvcmQxMjMh" # Base64 of 'username:password'
+teams_webhook_url       = "https://yourtenant.webhook.office.com/webhookb2/xxxx/IncomingWebhook/yyyy"
+alert_email_dl          = "cloud-secops-alerts@yourcompany.com"
+
+tags = {
+  Project     = "App-Credential-Expiry-Monitoring"
+  ManagedBy   = "Terraform"
+  Environment = "Production"
+  Scale       = "100-Apps"
+  CostCenter  = "SecOps-104"
+}
+

@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nextops-postgres
+    environment:
+      POSTGRES_USER: nextops
+      POSTGRES_PASSWORD: nextops_pass
+      POSTGRES_DB: nextops
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./nextops-database/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+      - ./nextops-database/02-telemetry.sql:/docker-entrypoint-initdb.d/02-telemetry.sql:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U nextops -d nextops" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: nextops-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@nextops.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ingestion-service:
+    build:
+      context: ./nextops-ingestion-service
+    container_name: nextops-ingestion-service
+    environment:
+      DATABASE_URL: postgresql://nextops:nextops_pass@postgres:5432/nextops
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  query-service:
+    build:
+      context: ./nextops-query-service
+    container_name: nextops-query-service
+    environment:
+      DATABASE_URL: postgresql://nextops:nextops_pass@postgres:5432/nextops
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ./nextops-dashboard
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_COPILOT_API_BASE_URL: /copilot
+    container_name: nextops-dashboard
+    ports:
+      - "3000:80"
+    depends_on:
+      - query-service
+
+volumes:
+  postgres_data:

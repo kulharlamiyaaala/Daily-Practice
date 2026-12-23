@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mahua 🍞🥤 — Roti & Juice Delivery</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+    :root {
+      --saffron: #FF6B00;
+      --green:   #2E7D32;
+      --cream:   #FFF8E1;
+      --dark:    #1A1A1A;
+      --card:    #FFFFFF;
+    }
+
+    body { background: var(--cream); color: var(--dark); }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      background: var(--saffron);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .logo { font-size: 1.8rem; font-weight: 800; letter-spacing: -1px; }
+    .logo span { font-size: 0.9rem; font-weight: 400; display: block; opacity: 0.9; }
+    .delivery-badge {
+      background: white; color: var(--saffron);
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 0.8rem; font-weight: 700;
+    }
+
+    /* ── Pages ───────────────────────────────────────────── */
+    .page { display: none; max-width: 480px; margin: 0 auto; padding: 20px 16px; }
+    .page.active { display: block; }
+
+    /* ── Cards ───────────────────────────────────────────── */
+    .card {
+      background: var(--card); border-radius: 16px;
+      padding: 24px; margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .card h2 { color: var(--saffron); margin-bottom: 16px; font-size: 1.2rem; }
+
+    /* ── Forms ───────────────────────────────────────────── */
+    input, button {
+      width: 100%; padding: 12px 16px; border-radius: 10px;
+      border: 2px solid #E0E0E0; margin-bottom: 12px;
+      font-size: 1rem; outline: none; transition: border 0.2s;
+    }
+    input:focus { border-color: var(--saffron); }
+    button {
+      background: var(--saffron); color: white; border: none;
+      font-weight: 700; cursor: pointer; transition: background 0.2s;
+    }
+    button:hover { background: #e55a00; }
+    button.secondary {
+      background: transparent; color: var(--saffron);
+      border: 2px solid var(--saffron);
+    }
+    button.green { background: var(--green); }
+
+    /* ── Restaurant Card ─────────────────────────────────── */
+    .rest-card {
+      background: white; border-radius: 14px; padding: 16px;
+      margin-bottom: 12px; cursor: pointer;
+      border: 2px solid transparent; transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .rest-card:hover, .rest-card.selected { border-color: var(--saffron); }
+    .rest-name { font-size: 1.1rem; font-weight: 700; }
+    .rest-meta { color: #666; font-size: 0.85rem; margin-top: 4px; }
+    .rest-rating { color: var(--saffron); font-weight: 700; float: right; }
+
+    /* ── Menu Items ───────────────────────────────────────── */
+    .menu-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid #F0F0F0;
+    }
+    .item-info { flex: 1; }
+    .item-name { font-weight: 600; }
+    .item-price { color: var(--green); font-weight: 700; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 32px; height: 32px; border-radius: 50%; padding: 0;
+      font-size: 1.2rem; line-height: 1; margin: 0;
+    }
+    .qty-display { font-weight: 700; min-width: 20px; text-align: center; }
+
+    /* ── Order Status ─────────────────────────────────────── */
+    .status-bar { height: 8px; background: #E0E0E0; border-radius: 4px; margin: 12px 0; }
+    .status-fill { height: 100%; background: var(--green); border-radius: 4px; transition: width 0.5s; }
+    .status-msg { font-size: 1.1rem; font-weight: 600; color: var(--green); }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #333; color: white; padding: 12px 24px; border-radius: 24px;
+      font-weight: 600; z-index: 999; display: none;
+    }
+
+    /* ── Nav ─────────────────────────────────────────────── */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; display: flex; border-top: 1px solid #EEE;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    }
+    .nav-btn {
+      flex: 1; padding: 12px; background: none; border: none;
+      font-size: 0.75rem; color: #999; cursor: pointer; margin: 0;
+      border-radius: 0; width: auto;
+    }
+    .nav-btn.active { color: var(--saffron); font-weight: 700; }
+    .nav-icon { font-size: 1.4rem; display: block; }
+
+    .hidden { display: none; }
+    pb { padding-bottom: 80px; display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    🍞 Mahua
+    <span>7 bje se 12 bje tak delivery</span>
+  </div>
+  <div class="delivery-badge" id="headerStatus">⏰ Loading...</div>
+</header>
+
+<div class="toast" id="toast"></div>
+
+<!-- ── PAGE: Login/Register ─────────────────────────────────── -->
+<div class="page active" id="page-auth">
+  <div class="card" style="margin-top:20px;">
+    <h2>👋 Mahua mein swagat hai!</h2>
+    <p style="color:#666; margin-bottom:20px; font-size:0.9rem;">
+      Bhakua dost ke saath kholi company — www.mahua.com 🎉
+    </p>
+
+    <div id="login-form">
+      <input type="email" id="login-email" placeholder="Email" />
+      <input type="password" id="login-pass" placeholder="Password" />
+      <button onclick="login()">Login Karo 🔑</button>
+      <button class="secondary" onclick="showRegister()">Naya Account Banao</button>
+    </div>
+
+    <div id="register-form" class="hidden">
+      <input type="text"     id="reg-name"  placeholder="Aapka naam" />
+      <input type="email"    id="reg-email" placeholder="Email" />
+      <input type="password" id="reg-pass"  placeholder="Password (min 6 chars)" />
+      <input type="tel"      id="reg-phone" placeholder="Phone (optional)" />
+      <button onclick="register()">Account Banao 🚀</button>
+      <button class="secondary" onclick="showLogin()">Wapas Login pe</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── PAGE: Restaurant Search ──────────────────────────────── -->
+<div class="page" id="page-restaurants">
+  <pb></pb>
+  <div class="card">
+    <h2>🔍 Restaurant Dhundo</h2>
+    <input type="text" id="search-q" placeholder="Roti, Juice, Thali..." oninput="searchRestaurants()" />
+  </div>
+  <div id="restaurants-list"></div>
+  <pb></pb>
+</div>
+
+<!-- ── PAGE: Menu + Cart ─────────────────────────────────────── -->
+<div class="page" id="page-menu">
+  <pb></pb>
+  <div class="card" id="menu-header"><h2>Menu</h2></div>
+  <div class="card" id="menu-items-list"></div>
+
+  <div class="card" id="cart-section" style="display:none;">
+    <h2>🛒 Cart</h2>
+    <div id="cart-summary"></div>
+    <input type="text" id="delivery-addr" placeholder="Delivery address daalo" />
+    <button class="green" onclick="placeOrder()">Order Karo! 🍞</button>
+  </div>
+  <pb></pb>
+</div>
+
+<!-- ── PAGE: My Orders ─────────────────────────────────────── -->
+<div class="page" id="page-orders">
+  <pb></pb>
+  <div class="card"><h2>📦 Mere Orders</h2></div>
+  <div id="orders-list"></div>
+  <pb></pb>
+</div>
+
+<!-- ── Bottom Nav (shown after login) ─────────────────────── -->
+<nav id="main-nav" style="display:none;">
+  <button class="nav-btn active" onclick="navTo('restaurants', this)">
+    <span class="nav-icon">🍽️</span>Restaurants
+  </button>
+  <button class="nav-btn" onclick="navTo('orders', this)">
+    <span class="nav-icon">📦</span>Orders
+  </button>
+  <button class="nav-btn" onclick="logout()">
+    <span class="nav-icon">🚪</span>Logout
+  </button>
+</nav>
+
+<script>
+// ── Config ────────────────────────────────────────────────────
+const API = window.location.hostname === "localhost"
+  ? "http://localhost:8080/api"
+  : "/api";
+
+let token       = localStorage.getItem("mahua_token") || "";
+let cart        = {};  // { menu_item_id: { name, price, quantity } }
+let currentRest = null;
+
+// ── Init ──────────────────────────────────────────────────────
+window.onload = () => {
+  updateDeliveryBadge();
+  if (token) { showApp(); searchRestaurants(); }
+};
+
+function updateDeliveryBadge() {
+  const h = new Date().getHours();
+  const open = h >= 7 || h === 0;
+  document.getElementById("headerStatus").textContent = open
+    ? "🟢 Open — Delivery Available!"
+    : "🔴 Closed (7 AM – 12 AM)";
+}
+
+// ── Auth ──────────────────────────────────────────────────────
+function showRegister() {
+  document.getElementById("login-form").classList.add("hidden");
+  document.getElementById("register-form").classList.remove("hidden");
+}
+function showLogin() {
+  document.getElementById("register-form").classList.add("hidden");
+  document.getElementById("login-form").classList.remove("hidden");
+}
+
+async function register() {
+  const name  = v("reg-name"), email = v("reg-email"),
+        pass  = v("reg-pass"), phone = v("reg-phone");
+  const res = await api("/auth/register", "POST", { name, email, password: pass, phone });
+  if (res.token) { token = res.token; localStorage.setItem("mahua_token", token); showApp(); toast(res.message); }
+  else toast(res.error || "Error!", true);
+}
+
+async function login() {
+  const email = v("login-email"), pass = v("login-pass");
+  const res = await api("/auth/login", "POST", { email, password: pass });
+  if (res.token) { token = res.token; localStorage.setItem("mahua_token", token); showApp(); searchRestaurants(); toast(res.message); }
+  else toast(res.error || "Login failed!", true);
+}
+
+function logout() {
+  token = ""; localStorage.removeItem("mahua_token");
+  document.getElementById("main-nav").style.display = "none";
+  showPage("auth");
+}
+
+function showApp() {
+  document.getElementById("main-nav").style.display = "flex";
+  showPage("restaurants");
+}
+
+// ── Restaurants ───────────────────────────────────────────────
+async function searchRestaurants() {
+  const q = v("search-q");
+  const res = await api(`/restaurants/search?q=${encodeURIComponent(q)}`);
+  const el = document.getElementById("restaurants-list");
+
+  if (res.error) { el.innerHTML = `<div class="card" style="color:red">${res.error}</div>`; return; }
+
+  el.innerHTML = (res.restaurants || []).map(r => `
+    <div class="rest-card" onclick="loadMenu(${r.id}, '${esc(r.name)}')">
+      <span class="rest-rating">⭐ ${r.rating}</span>
+      <div class="rest-name">${r.name}</div>
+      <div class="rest-meta">${r.category} • ${r.address}</div>
+    </div>
+  `).join("") || `<div class="card">Koi restaurant nahi mila 😢</div>`;
+}
+
+// ── Menu ──────────────────────────────────────────────────────
+async function loadMenu(restId, restName) {
+  currentRest = restId; cart = {};
+  const res = await api(`/restaurants/${restId}/menu`);
+  document.getElementById("menu-header").innerHTML = `<h2>🍽️ ${restName}</h2>`;
+
+  const grouped = {};
+  (res.menu || []).forEach(i => {
+    if (!grouped[i.category]) grouped[i.category] = [];
+    grouped[i.category].push(i);
+  });
+
+  document.getElementById("menu-items-list").innerHTML =
+    Object.entries(grouped).map(([cat, items]) => `
+      <div style="font-weight:800;color:var(--saffron);margin:12px 0 4px">${cat}</div>
+      ${items.map(i => `
+        <div class="menu-item">
+          <div class="item-info">
+            <div class="item-name">${i.name}</div>
+            <div class="item-price">₹${i.price}</div>
+          </div>
+          <div class="qty-controls">
+            <button class="qty-btn secondary" onclick="updateCart(${i.id}, '${esc(i.name)}', ${i.price}, -1)">−</button>
+            <span class="qty-display" id="qty-${i.id}">0</span>
+            <button class="qty-btn" onclick="updateCart(${i.id}, '${esc(i.name)}', ${i.price}, +1)">+</button>
+          </div>
+        </div>
+      `).join("")}
+    `).join("") || "<div>Menu empty hai!</div>";
+
+  navTo("menu", null);
+}
+
+function updateCart(id, name, price, delta) {
+  if (!cart[id]) cart[id] = { name, price, quantity: 0 };
+  cart[id].quantity = Math.max(0, cart[id].quantity + delta);
+  if (cart[id].quantity === 0) delete cart[id];
+  document.getElementById(`qty-${id}`).textContent = cart[id]?.quantity || 0;
+  renderCart();
+}
+
+function renderCart() {
+  const items = Object.entries(cart);
+  const section = document.getElementById("cart-section");
+  if (!items.length) { section.style.display = "none"; return; }
+  section.style.display = "block";
+
+  const total = items.reduce((s, [, v]) => s + v.price * v.quantity, 0);
+  document.getElementById("cart-summary").innerHTML = `
+    ${items.map(([, v]) => `<div style="display:flex;justify-content:space-between;padding:4px 0">
+      <span>${v.name} × ${v.quantity}</span>
+      <span>₹${(v.price * v.quantity).toFixed(2)}</span>
+    </div>`).join("")}
+    <hr style="margin:8px 0"/>
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem">
+      <span>Total</span><span style="color:var(--green)">₹${total.toFixed(2)}</span>
+    </div>
+  `;
+}
+
+async function placeOrder() {
+  const addr = v("delivery-addr");
+  if (!addr) { toast("Address daalo!", true); return; }
+  const items = Object.entries(cart).map(([id, v]) => ({ menu_item_id: Number(id), quantity: v.quantity }));
+  const res = await api("/orders", "POST", { restaurant_id: currentRest, items, delivery_address: addr });
+  if (res.order_id) {
+    toast(res.message);
+    cart = {}; renderCart();
+    navTo("orders", null); loadOrders();
+  } else toast(res.error || "Order fail!", true);
+}
+
+// ── Orders ────────────────────────────────────────────────────
+async function loadOrders() {
+  const res = await api("/orders");
+  const el  = document.getElementById("orders-list");
+  el.innerHTML = (res.orders || []).map(o => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <strong>${o.restaurant_name}</strong>
+        <span style="color:#666;font-size:0.8rem">#${o.id}</span>
+      </div>
+      <div class="status-msg">${o.status_message}</div>
+      <div class="status-bar">
+        <div class="status-fill" style="width:${statusPct(o.status)}%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:#666">
+        <span>${new Date(o.placed_at).toLocaleString("hi-IN")}</span>
+        <span style="color:var(--green);font-weight:700">₹${o.total_amount}</span>
+      </div>
+    </div>
+  `).join("") || `<div class="card">Abhi tak koi order nahi kiya! Jao roti order karo 🍞</div>`;
+}
+
+function statusPct(s) {
+  return { placed: 20, confirmed: 40, preparing: 60, out_for_delivery: 80, delivered: 100 }[s] || 0;
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+async function api(path, method = "GET", body) {
+  try {
+    const r = await fetch(API + path, {
+      method,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return await r.json();
+  } catch (e) { return { error: "Network error: " + e.message }; }
+}
+
+function v(id) { return document.getElementById(id)?.value?.trim() || ""; }
+function esc(s) { return s.replace(/'/g, "\\'"); }
+
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(`page-${name}`)?.classList.add("active");
+  if (name === "orders") loadOrders();
+}
+
+function navTo(name, btn) {
+  showPage(name);
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  btn?.classList.add("active");
+}
+
+function toast(msg, isError) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.background = isError ? "#c62828" : "#333";
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3500);
+}
+</script>
+</body>
+</html>
+

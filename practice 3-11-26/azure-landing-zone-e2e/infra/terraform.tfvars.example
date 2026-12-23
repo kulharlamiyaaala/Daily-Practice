@@ -1,0 +1,12 @@
+project_name          = "dhondu-cloudmart"
+environment           = "prod"
+location              = "eastus"
+vnet_cidr             = "10.0.0.0/16"
+public_subnet_cidr    = "10.0.1.0/24"
+app_subnet_cidr       = "10.0.2.0/24"
+data_subnet_cidr      = "10.0.3.0/24"
+admin_username        = "azureadmin"
+admin_password        = "P@ssw0rdDhondu2026!" # Change in production or pass via GitHub Secrets
+monthly_budget_amount = 250
+alert_email           = "admin@dhonducloud.com"
+

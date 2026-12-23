@@ -1,0 +1,334 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "logicAppName": {
+      "type": "string",
+      "metadata": { "description": "The name of the Logic App workflow" }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "metadata": { "description": "Name of the Azure Key Vault" }
+    },
+    "managedIdentityId": {
+      "type": "string",
+      "metadata": { "description": "Resource ID of the User-Assigned Managed Identity" }
+    },
+    "teamsWebhookUrl": {
+      "type": "string",
+      "metadata": { "description": "Teams Webhook URL" }
+    },
+    "alertEmailDL": {
+      "type": "string",
+      "metadata": { "description": "Fallback team notification email address" }
+    },
+    "batchSize": {
+      "type": "int",
+      "defaultValue": 100,
+      "metadata": { "description": "Number of applications to fetch in one page" }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('logicAppName')]",
+      "location": "[resourceGroup().location]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[parameters('managedIdentityId')]": {}
+        }
+      },
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "$connections": {
+              "defaultValue": {},
+              "type": "Object"
+            }
+          },
+          "triggers": {
+            "Recurrence_Daily_Schedule": {
+              "type": "Recurrence",
+              "recurrence": {
+                "frequency": "Day",
+                "interval": 1,
+                "schedule": {
+                  "hours": [
+                    "6"
+                  ],
+                  "minutes": [
+                    "0"
+                  ]
+                }
+              }
+            }
+          },
+          "actions": {
+            "HTTP_Get_SNOW_Instance_Url": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "GET",
+                "uri": "[concat('https://', parameters('keyVaultName'), '.vault.azure.net/secrets/ServiceNow-InstanceUrl?api-version=7.4')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://vault.azure.net",
+                  "identity": "[parameters('managedIdentityId')]"
+                }
+              }
+            },
+            "HTTP_Get_SNOW_Auth_Token": {
+              "type": "Http",
+              "runAfter": {
+                "HTTP_Get_SNOW_Instance_Url": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "method": "GET",
+                "uri": "[concat('https://', parameters('keyVaultName'), '.vault.azure.net/secrets/ServiceNow-AuthToken?api-version=7.4')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://vault.azure.net",
+                  "identity": "[parameters('managedIdentityId')]"
+                }
+              }
+            },
+            "HTTP_Get_Applications_From_Graph": {
+              "type": "Http",
+              "runAfter": {
+                "HTTP_Get_SNOW_Auth_Token": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "method": "GET",
+                "uri": "[concat('https://graph.microsoft.com/v1.0/applications?$top=', parameters('batchSize'), '&$select=id,appId,displayName,passwordCredentials,keyCredentials&$expand=owners($select=displayName,mail,userPrincipalName)')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://graph.microsoft.com",
+                  "identity": "[parameters('managedIdentityId')]"
+                }
+              }
+            },
+            "For_Each_App": {
+              "type": "Foreach",
+              "foreach": "@body('HTTP_Get_Applications_From_Graph')?['value']",
+              "runAfter": {
+                "HTTP_Get_Applications_From_Graph": [
+                  "Succeeded"
+                ]
+              },
+              "actions": {
+                "For_Each_Password_Secret": {
+                  "type": "Foreach",
+                  "foreach": "@items('For_Each_App')?['passwordCredentials']",
+                  "actions": {
+                    "Calculate_Remaining_Days": {
+                      "type": "Compose",
+                      "inputs": "@div(div(div(sub(ticks(items('For_Each_Password_Secret')?['endDateTime']), ticks(utcNow())), 10000000), 86400), 1)"
+                    },
+                    "Check_Within_15_Days_Window": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "greaterOrEquals": [
+                              "@outputs('Calculate_Remaining_Days')",
+                              0
+                            ]
+                          },
+                          {
+                            "lessOrEquals": [
+                              "@outputs('Calculate_Remaining_Days')",
+                              15
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Check_Reminder_Interval": {
+                          "type": "If",
+                          "expression": {
+                            "or": [
+                              {
+                                "equals": [
+                                  "@outputs('Calculate_Remaining_Days')",
+                                  15
+                                ]
+                              },
+                              {
+                                "equals": [
+                                  "@outputs('Calculate_Remaining_Days')",
+                                  7
+                                ]
+                              },
+                              {
+                                "equals": [
+                                  "@outputs('Calculate_Remaining_Days')",
+                                  3
+                                ]
+                              },
+                              {
+                                "equals": [
+                                  "@outputs('Calculate_Remaining_Days')",
+                                  1
+                                ]
+                              }
+                            ]
+                          },
+                          "actions": {
+                            "Generate_Composite_Deduplication_Key": {
+                              "type": "Compose",
+                              "inputs": "@{items('For_Each_App')?['appId']}_@{items('For_Each_Password_Secret')?['keyId']}_@{formatDateTime(items('For_Each_Password_Secret')?['endDateTime'], 'yyyyMMdd')}"
+                            },
+                            "HTTP_Query_ServiceNow_Existing_Incident": {
+                              "type": "Http",
+                              "inputs": {
+                                "method": "GET",
+                                "uri": "@{body('HTTP_Get_SNOW_Instance_Url')?['value']}/api/now/table/incident?sysparm_query=correlation_id=@{outputs('Generate_Composite_Deduplication_Key')}^stateNOT IN6,7&sysparm_fields=sys_id,number,state",
+                                "headers": {
+                                  "Authorization": "Basic @{body('HTTP_Get_SNOW_Auth_Token')?['value']}",
+                                  "Accept": "application/json"
+                                }
+                              }
+                            },
+                            "Check_If_Incident_Already_Exists": {
+                              "type": "If",
+                              "expression": {
+                                "equals": [
+                                  "@length(body('HTTP_Query_ServiceNow_Existing_Incident')?['result'])",
+                                  0
+                                ]
+                              },
+                              "actions": {
+                                "HTTP_Create_ServiceNow_Incident": {
+                                  "type": "Http",
+                                  "inputs": {
+                                    "method": "POST",
+                                    "uri": "@{body('HTTP_Get_SNOW_Instance_Url')?['value']}/api/now/table/incident",
+                                    "headers": {
+                                      "Authorization": "Basic @{body('HTTP_Get_SNOW_Auth_Token')?['value']}",
+                                      "Content-Type": "application/json",
+                                      "Accept": "application/json"
+                                    },
+                                    "body": {
+                                      "short_description": "CRITICAL: Azure Secret Expiring for @{items('For_Each_App')?['displayName']} in @{outputs('Calculate_Remaining_Days')} Days",
+                                      "description": "App Name: @{items('For_Each_App')?['displayName']}\nApp ID: @{items('For_Each_App')?['appId']}\nKey ID: @{items('For_Each_Password_Secret')?['keyId']}\nExpiry: @{items('For_Each_Password_Secret')?['endDateTime']}\nDays Remaining: @{outputs('Calculate_Remaining_Days')}",
+                                      "urgency": "2",
+                                      "impact": "2",
+                                      "correlation_id": "@{outputs('Generate_Composite_Deduplication_Key')}"
+                                    }
+                                  }
+                                },
+                                "HTTP_Send_Teams_Adaptive_Card": {
+                                  "type": "Http",
+                                  "runAfter": {
+                                    "HTTP_Create_ServiceNow_Incident": [
+                                      "Succeeded",
+                                      "Failed",
+                                      "Skipped"
+                                    ]
+                                  },
+                                  "inputs": {
+                                    "method": "POST",
+                                    "uri": "[parameters('teamsWebhookUrl')]",
+                                    "headers": {
+                                      "Content-Type": "application/json"
+                                    },
+                                    "body": {
+                                      "type": "message",
+                                      "attachments": [
+                                        {
+                                          "contentType": "application/vnd.microsoft.card.adaptive",
+                                          "content": {
+                                            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                            "type": "AdaptiveCard",
+                                            "version": "1.4",
+                                            "body": [
+                                              {
+                                                "type": "TextBlock",
+                                                "text": "⚠️ AZURE SECRET EXPIRY ALERT",
+                                                "weight": "Bolder",
+                                                "size": "Medium",
+                                                "color": "Attention"
+                                              },
+                                              {
+                                                "type": "FactSet",
+                                                "facts": [
+                                                  {
+                                                    "title": "Application:",
+                                                    "value": "@{items('For_Each_App')?['displayName']}"
+                                                  },
+                                                  {
+                                                    "title": "App ID:",
+                                                    "value": "@{items('For_Each_App')?['appId']}"
+                                                  },
+                                                  {
+                                                    "title": "Key ID:",
+                                                    "value": "@{items('For_Each_Password_Secret')?['keyId']}"
+                                                  },
+                                                  {
+                                                    "title": "Days Left:",
+                                                    "value": "**@{outputs('Calculate_Remaining_Days')} Days Remaining**"
+                                                  },
+                                                  {
+                                                    "title": "Expires On:",
+                                                    "value": "@{items('For_Each_Password_Secret')?['endDateTime']}"
+                                                  }
+                                                ]
+                                              }
+                                            ],
+                                            "actions": [
+                                              {
+                                                "type": "Action.OpenUrl",
+                                                "title": "Rotate in Azure Portal",
+                                                "url": "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Credentials/appId/@{items('For_Each_App')?['appId']}"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "else": {
+                                "actions": {
+                                  "HTTP_Update_Existing_Incident_Work_Notes": {
+                                    "type": "Http",
+                                    "inputs": {
+                                      "method": "PATCH",
+                                      "uri": "@{body('HTTP_Get_SNOW_Instance_Url')?['value']}/api/now/table/incident/@{body('HTTP_Query_ServiceNow_Existing_Incident')?['result']?[0]?['sys_id']}",
+                                      "headers": {
+                                        "Authorization": "Basic @{body('HTTP_Get_SNOW_Auth_Token')?['value']}",
+                                        "Content-Type": "application/json"
+                                      },
+                                      "body": {
+                                        "work_notes": "Automated Reminder: Secret for @{items('For_Each_App')?['displayName']} (KeyID: @{items('For_Each_Password_Secret')?['keyId']}) expires in @{outputs('Calculate_Remaining_Days')} days."
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
+

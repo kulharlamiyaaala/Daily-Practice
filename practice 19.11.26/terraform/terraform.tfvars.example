@@ -1,0 +1,7 @@
+azure_location        = "Central India"
+resource_group_name   = "rg-rajesh-cements-prod"
+environment           = "production"
+admin_username        = "rajeshadmin"
+db_vm_size            = "Standard_B2s"
+backend_vm_size       = "Standard_B2s"
+frontend_vm_size      = "Standard_B1s"

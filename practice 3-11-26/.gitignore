@@ -1,0 +1,9 @@
+# Dependencies & Local config
+node_modules/
+.azure/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.env
+

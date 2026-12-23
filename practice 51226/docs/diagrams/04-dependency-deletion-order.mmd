@@ -1,0 +1,6 @@
+flowchart TD
+    A["1. Stale Snapshots (Microsoft.Compute/snapshots)"] --> B["2. Unattached Managed Disks (Microsoft.Compute/disks)"]
+    B --> C["3. Orphaned Network Interfaces (Microsoft.Network/networkInterfaces)"]
+    C --> D["4. Orphaned Public IP Addresses (Microsoft.Network/publicIPAddresses)"]
+    D --> E["5. Empty Network Security Groups (Microsoft.Network/networkSecurityGroups)"]
+    E --> F["6. Empty Resource Groups (Microsoft.Resources/resourceGroups)"]

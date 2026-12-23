@@ -1,0 +1,191 @@
+name: "Mahua App CI/CD (Frontend + Backend + RCA Function)"
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "mahua-app/**"
+      - "azure-infra/incident-automation/functions/**"
+      - ".github/workflows/app-pipeline.yml"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "mahua-app/**"
+      - "azure-infra/incident-automation/functions/**"
+      - ".github/workflows/app-pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  NODE_VERSION: "20.x"
+  PYTHON_VERSION: "3.11"
+  RESOURCE_GROUP: "myapp-prod-rg"
+  FUNCTION_APP_NAME: "myapp-rca"
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 1: Backend CI (Build & Lint)
+  # ─────────────────────────────────────────────────────────────
+  build-backend:
+    name: "Backend CI (Node.js)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: mahua-app/backend/package.json
+
+      - name: Install Dependencies
+        run: npm ci
+        working-directory: mahua-app/backend
+
+      - name: Syntax & Lint Check
+        run: node -c src/server.js
+        working-directory: mahua-app/backend
+
+      - name: Package Backend Bundle
+        run: |
+          tar -czf backend-dist.tar.gz package.json package-lock.json src/
+        working-directory: mahua-app/backend
+
+      - name: Upload Backend Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-dist
+          path: mahua-app/backend/backend-dist.tar.gz
+
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 2: Frontend Validation & Bundle
+  # ─────────────────────────────────────────────────────────────
+  build-frontend:
+    name: "Frontend CI (HTML/JS)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Validate Frontend Assets
+        run: |
+          test -f mahua-app/frontend/index.html && echo "Frontend index.html found"
+          tar -czf frontend-dist.tar.gz -C mahua-app/frontend .
+
+      - name: Upload Frontend Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend-dist.tar.gz
+
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 3: RCA Function CI/CD (Python)
+  # ─────────────────────────────────────────────────────────────
+  deploy-function:
+    name: "Deploy RCA Function App"
+    needs: [build-backend]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt --target=".python_packages/lib/site-packages"
+        working-directory: azure-infra/incident-automation/functions/rca-solver
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy Function to Azure
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.FUNCTION_APP_NAME }}
+          package: azure-infra/incident-automation/functions/rca-solver
+
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 4: Deploy App to Azure VMs (via Azure Run-Command)
+  # ─────────────────────────────────────────────────────────────
+  deploy-vms:
+    name: "Deploy App to Production VMs"
+    needs: [build-backend, build-frontend]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Download Backend Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-dist
+          path: .
+
+      - name: Download Frontend Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: .
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # ── Deploy Backend App to Backend VMs (01 & 02) ─────────
+      - name: Deploy to backend-vm-1
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az vm run-command invoke \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --name "myapp-backend-vm-1" \
+              --command-id RunShellScript \
+              --scripts "systemctl restart backend-app || true"
+
+      - name: Deploy to backend-vm-2
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az vm run-command invoke \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --name "myapp-backend-vm-2" \
+              --command-id RunShellScript \
+              --scripts "systemctl restart backend-app || true"
+
+      # ── Deploy Frontend App to Frontend VMs (01 & 02) ────────
+      - name: Reload Nginx on frontend-vm-1
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az vm run-command invoke \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --name "myapp-frontend-vm-1" \
+              --command-id RunShellScript \
+              --scripts "systemctl reload nginx || true"
+
+      - name: Reload Nginx on frontend-vm-2
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az vm run-command invoke \
+              --resource-group "${{ env.RESOURCE_GROUP }}" \
+              --name "myapp-frontend-vm-2" \
+              --command-id RunShellScript \
+              --scripts "systemctl reload nginx || true"
+

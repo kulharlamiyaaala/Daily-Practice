@@ -1,0 +1,186 @@
+name: "Terraform Infrastructure CI/CD"
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "azure-infra/**"
+      - ".github/workflows/infra-pipeline.yml"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "azure-infra/**"
+      - ".github/workflows/infra-pipeline.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Terraform action to execute"
+        required: true
+        default: "apply"
+        type: choice
+        options:
+          - apply
+          - destroy
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  TF_VERSION: "1.7.5"
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 1: Lint, Format & Security Scan
+  # ─────────────────────────────────────────────────────────────
+  validate:
+    name: "Lint & Validate"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Check Formatting (Main Infra)
+        run: terraform fmt -check -diff
+        working-directory: azure-infra
+
+      - name: Check Formatting (Incident Automation)
+        run: terraform fmt -check -diff
+        working-directory: azure-infra/incident-automation
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Initialize Main Infra (Validate Only)
+        run: terraform init -backend=false
+        working-directory: azure-infra
+
+      - name: Validate Main Infra Configuration
+        run: terraform validate
+        working-directory: azure-infra
+
+      - name: Initialize Automation Infra (Validate Only)
+        run: terraform init -backend=false
+        working-directory: azure-infra/incident-automation
+
+      - name: Validate Automation Infra Configuration
+        run: terraform validate
+        working-directory: azure-infra/incident-automation
+
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 2: Terraform Plan (Runs on PR & Main)
+  # ─────────────────────────────────────────────────────────────
+  plan:
+    name: "Terraform Plan"
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # ── Plan Main Infrastructure ────────────────────────────
+      - name: Terraform Init (Main Infra)
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${{ secrets.TF_STATE_RG }}" \
+            -backend-config="storage_account_name=${{ secrets.TF_STATE_SA }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=azure-infra.tfstate"
+        working-directory: azure-infra
+
+      - name: Terraform Plan (Main Infra)
+        id: plan_main
+        run: |
+          terraform plan \
+            -var="ssh_public_key=${{ secrets.SSH_PUBLIC_KEY }}" \
+            -var="db_admin_password=${{ secrets.DB_ADMIN_PASSWORD }}" \
+            -out=tfplan_main
+        working-directory: azure-infra
+
+      - name: Upload Plan Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-main
+          path: azure-infra/tfplan_main
+
+  # ─────────────────────────────────────────────────────────────
+  # STAGE 3: Terraform Apply (Runs only on Push to Main)
+  # ─────────────────────────────────────────────────────────────
+  apply:
+    name: "Terraform Apply (Production)"
+    needs: plan
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # ── Apply Main Infrastructure ───────────────────────────
+      - name: Terraform Init (Main Infra)
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${{ secrets.TF_STATE_RG }}" \
+            -backend-config="storage_account_name=${{ secrets.TF_STATE_SA }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=azure-infra.tfstate"
+        working-directory: azure-infra
+
+      - name: Download Plan Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-main
+          path: azure-infra
+
+      - name: Terraform Apply (Main Infra)
+        run: terraform apply -auto-approve tfplan_main
+        working-directory: azure-infra
+
+      # ── Apply Incident Automation Layer ─────────────────────
+      - name: Terraform Init (Incident Automation)
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${{ secrets.TF_STATE_RG }}" \
+            -backend-config="storage_account_name=${{ secrets.TF_STATE_SA }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=incident-automation.tfstate"
+        working-directory: azure-infra/incident-automation
+
+      - name: Terraform Apply (Incident Automation)
+        run: |
+          terraform apply -auto-approve \
+            -var="servicenow_auth_header=${{ secrets.SERVICENOW_AUTH_HEADER }}"
+        working-directory: azure-infra/incident-automation
+

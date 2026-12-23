@@ -1,0 +1,18 @@
+{
+  "allowedSubscriptionIds": [
+    "13bbefe1-5ba8-44a8-9603-1cf5e1ba6b27"
+  ],
+  "minAgeDays": 14,
+  "snapshotRetentionDays": 90,
+  "excludedResourceGroups": [
+    "rg-shared-network-prod",
+    "rg-security-core"
+  ],
+  "excludedTags": {
+    "DoNotDelete": ["true", "yes", "1"],
+    "Environment": ["prod", "production"]
+  },
+  "maxDeleteBatchSize": 50,
+  "retryCount": 3,
+  "retryDelaySeconds": 5
+}

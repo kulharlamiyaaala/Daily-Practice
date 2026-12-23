@@ -1,0 +1,155 @@
+digraph RajeshCementsArchitecture {
+    graph [
+        rankdir=TB,
+        splines=ortho,
+        nodesep=0.7,
+        ranksep=0.9,
+        bgcolor="#0f172a",
+        fontname="Helvetica Neue, Arial, sans-serif",
+        fontsize=16,
+        fontcolor="#f8fafc",
+        compound=true,
+        pad=0.5
+    ];
+
+    node [
+        fontname="Helvetica Neue, Arial, sans-serif",
+        fontsize=11,
+        shape=rect,
+        style="filled,rounded",
+        color="#334155",
+        penwidth=1.5
+    ];
+
+    edge [
+        fontname="Helvetica Neue, Arial, sans-serif",
+        fontsize=9,
+        fontcolor="#94a3b8",
+        color="#64748b",
+        penwidth=1.8,
+        arrowsize=0.8
+    ];
+
+    // ==========================================
+    // SUBGRAPH: EDGE & PLANT SUBSYSTEMS
+    // ==========================================
+    subgraph cluster_edge {
+        label = "Rajesh Cements - Edge & Industrial SCADA Systems";
+        style = "dashed,rounded";
+        color = "#f59e0b";
+        fontcolor = "#fbbf24";
+        fontsize = 13;
+        bgcolor = "#1e293b";
+
+        subgraph cluster_plant_machinery {
+            label = "Cement Production Island (Sensors & PLCs)";
+            style = "solid,rounded";
+            color = "#475569";
+            fontcolor = "#cbd5e1";
+            bgcolor = "#0f172a";
+
+            kiln [label="Rotary Kiln (Core Island)\nTemp: 1400-1500°C | Speed: 4.2 RPM\nShell Temp | Drive Power kW", fillcolor="#450a0a", fontcolor="#fca5a5", color="#b91c1c"];
+            preheater [label="Preheater 6-Stage Cyclone\nGas Temp: 860°C | O2 / CO Ratio\nDifferential Pressure mbar", fillcolor="#3b1d11", fontcolor="#fdba74", color="#ea580c"];
+            raw_mill [label="Raw Mill VRM & Crusher\nFeed: 280 T/h | Current: 142A\nVibration mm/s | Roller Press.", fillcolor="#1e1e24", fontcolor="#e2e8f0", color="#64748b"];
+            cooler [label="Clinker Cooler & Grate\nGrate Speed | Sec. Air Temp 1020°C\nClinker Discharge Temp", fillcolor="#3b1d11", fontcolor="#fdba74", color="#ea580c"];
+            cement_mill [label="Cement Ball Mill & ESP\nOutput: 190 T/h | Dust: 18.5 mg/Nm³\nBearing Temp | Power 3.8 MW", fillcolor="#1e1e24", fontcolor="#e2e8f0", color="#64748b"];
+            silos [label="Clinker & Fly Ash Silos\nStock Level % | Ultrasonic Radar\nCapacity: 40,000 MT", fillcolor="#1e1e24", fontcolor="#e2e8f0", color="#64748b"];
+        }
+
+        subgraph cluster_logistics_edge {
+            label = "Entry & Exit Weighbridges (RFID / ANPR)";
+            style = "solid,rounded";
+            color = "#475569";
+            fontcolor = "#cbd5e1";
+            bgcolor = "#0f172a";
+
+            gate_entry [label="Entry Gate & WB-01\nUHF RFID Reader + ANPR Camera\nGross Weight Scale (Raw Material Inbound)", fillcolor="#172554", fontcolor="#93c5fd", color="#2563eb"];
+            gate_exit [label="Exit Gate & WB-02\nUHF RFID Reader + ANPR Camera\nTare / Net Payload Scale (Cement Outbound)", fillcolor="#172554", fontcolor="#93c5fd", color="#2563eb"];
+        }
+
+        iot_gateway [label="Industrial Edge Gateway / MQTT Broker\nModbus TCP / OPC-UA Protocol Converter\nLocal Buffer & JSON Serializer", fillcolor="#312e81", fontcolor="#c7d2fe", color="#6366f1", shape=component];
+    }
+
+    // ==========================================
+    // TIER 1: PRESENTATION TIER
+    // ==========================================
+    subgraph cluster_tier1 {
+        label = "Tier 1: Presentation Tier (rajesh-cements-dashboard - Port 80)";
+        style = "dashed,rounded";
+        color = "#06b6d4";
+        fontcolor = "#22d3ee";
+        fontsize = 13;
+        bgcolor = "#082f49";
+
+        nginx_fe [label="Nginx Reverse Proxy / SPA Server\nPort 80 | SSL / TLS Termination\nStatic Bundles & SPA Fallback", fillcolor="#0c4a6e", fontcolor="#7dd3fc", color="#0284c7"];
+        
+        react_app [label="React 19 + TypeScript + Vite + Tailwind v4\n• Overview KPI Strip (Production, Trucks, OEE)\n• 3D Plant Digital Twin (Three.js / R3F)\n• Interactive Sensor Trend Charts (Recharts)\n• Live Weighbridge & Logistics Gate Feed\n• Critical Alarms Table (Ack / Clear)", fillcolor="#0369a1", fontcolor="#f0f9ff", color="#0ea5e9", shape=box3d];
+
+        nginx_fe -> react_app [dir=both, label="Serves Assets"];
+    }
+
+    // ==========================================
+    // TIER 2: APPLICATION TIER (FASTAPI)
+    // ==========================================
+    subgraph cluster_tier2 {
+        label = "Tier 2: Application Tier (Python 3.10+ FastAPI Microservices)";
+        style = "dashed,rounded";
+        color = "#10b981";
+        fontcolor = "#34d399";
+        fontsize = 13;
+        bgcolor = "#064e3b";
+
+        ingestion_svc [label="Ingestion Microservice (Port 8001)\nHigh-Throughput Async Write Path\n• POST /api/v1/telemetry/ingest\n• POST /api/v1/logistics/gate-event\n• POST /api/v1/production/record\nasyncpg Pool | Pydantic Validation", fillcolor="#047857", fontcolor="#ecfdf5", color="#10b981", shape=box3d];
+
+        query_svc [label="Query Microservice (Port 8000)\nLow-Latency Analytics & Read Path\n• GET /dashboard/kpis\n• GET /plant/kiln-status\n• GET /logistics/gate-feed\n• GET /production/daily-summary\n• GET /alarms/active", fillcolor="#065f46", fontcolor="#ecfdf5", color="#059669", shape=box3d];
+    }
+
+    // ==========================================
+    // TIER 3: DATA TIER (POSTGRESQL)
+    // ==========================================
+    subgraph cluster_tier3 {
+        label = "Tier 3: Data Tier (PostgreSQL 16 - Port 5432 - rajesh_cements_db)";
+        style = "dashed,rounded";
+        color = "#8b5cf6";
+        fontcolor = "#c084fc";
+        fontsize = 13;
+        bgcolor = "#2e1065";
+
+        tbl_telemetry [label="Table: plant_telemetry\nUUID (PK), equipment_id, equipment_type,\ntimestamp, temp, pressure, power_kw,\nfeed_rate_tph, vibration, metrics_jsonb", fillcolor="#4c1d95", fontcolor="#f5f3ff", color="#7c3aed"];
+        
+        tbl_logistics [label="Table: gate_logistics\nUUID (PK), vehicle_no, vehicle_type,\nmaterial_type, gate_type, gross_wt, tare_wt,\nnet_weight_t (STORED), rfid_tag, timestamp", fillcolor="#4c1d95", fontcolor="#f5f3ff", color="#7c3aed"];
+        
+        tbl_production [label="Table: daily_production\nUUID (PK), date (UNIQUE), clinker_mt,\ncement_mt, bags_disp, power_kwh,\nspecific_energy_kwh_t, oee_pct", fillcolor="#4c1d95", fontcolor="#f5f3ff", color="#7c3aed"];
+        
+        tbl_alarms [label="Table: plant_alarms\nUUID (PK), alarm_code, equipment_id, severity,\nparameter, current_val, threshold_val, message,\nstatus (ACTIVE/ACK/CLEARED), created_at", fillcolor="#4c1d95", fontcolor="#f5f3ff", color="#7c3aed"];
+
+        views_mat [label="Materialized Views & Indexes\n• v_latest_plant_status\n• v_active_alarms_summary\n• v_today_logistics_kpi\nBRIN & GIN JSONB Indexes", fillcolor="#581c87", fontcolor="#ede9fe", color="#9333ea"];
+    }
+
+    // ==========================================
+    // DATAFLOW EDGES
+    // ==========================================
+    kiln -> iot_gateway [label="OPC-UA / 4-20mA"];
+    preheater -> iot_gateway [label="Modbus TCP"];
+    raw_mill -> iot_gateway [label="Modbus TCP"];
+    cooler -> iot_gateway [label="Profibus"];
+    cement_mill -> iot_gateway [label="Fieldbus"];
+    silos -> iot_gateway [label="Modbus RTU"];
+
+    gate_entry -> iot_gateway [label="RFID / Weighbridge RS-232"];
+    gate_exit -> iot_gateway [label="RFID / Weighbridge RS-232"];
+
+    iot_gateway -> ingestion_svc [label="HTTP/REST JSON\n(High Frequency Telemetry)", color="#38bdf8", penwidth=2.2];
+
+    react_app -> query_svc [label="HTTP/REST Query\n(Polling / SSE / WebSockets)", color="#34d399", penwidth=2.0];
+
+    ingestion_svc -> tbl_telemetry [label="asyncpg Batch Insert", color="#a78bfa", penwidth=2.0];
+    ingestion_svc -> tbl_logistics [label="asyncpg Insert", color="#a78bfa", penwidth=2.0];
+    ingestion_svc -> tbl_production [label="Upsert Record", color="#a78bfa", penwidth=1.5];
+    ingestion_svc -> tbl_alarms [label="Trigger Alarm Insert", color="#f87171", penwidth=1.5];
+
+    query_svc -> views_mat [label="Fast Read Query", color="#c084fc", penwidth=2.0];
+    query_svc -> tbl_telemetry [label="Trend Slices", color="#c084fc", penwidth=1.5];
+    query_svc -> tbl_logistics [label="Gate Feeds", color="#c084fc", penwidth=1.5];
+    query_svc -> tbl_alarms [label="Active Alarms", color="#c084fc", penwidth=1.5];
+}

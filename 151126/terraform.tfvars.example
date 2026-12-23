@@ -1,0 +1,13 @@
+location              = "eastus"
+prefix                = "contoso"
+enable_vpn_gateway    = false
+deploy_isolated_spokes= true
+vm_size               = "Standard_B2s"
+admin_username        = "azureuser"
+
+tags = {
+  Environment = "LandingZone"
+  Application = "Axion-Petroleum-IoT"
+  ManagedBy   = "Terraform"
+  Compliance  = "PCI-DSS"
+}

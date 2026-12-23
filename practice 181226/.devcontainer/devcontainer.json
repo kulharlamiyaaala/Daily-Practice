@@ -1,0 +1,22 @@
+{
+  "name": "NextOps Stack",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "postStartCommand": "docker compose up -d --build",
+  "forwardPorts": [3000, 8000, 8001, 5050],
+  "portsAttributes": {
+    "3000": {
+      "label": "NextOps Dashboard",
+      "visibility": "public",
+      "onAutoForward": "openBrowser"
+    },
+    "8000": {
+      "label": "Query Service API"
+    },
+    "8001": {
+      "label": "Ingestion Service API"
+    },
+    "5050": {
+      "label": "pgAdmin 4"
+    }
+  }
+}
